@@ -145,39 +145,30 @@ onBeforeUnmount(() => {
             <Moon v-else class="h-4 w-4" />
         </button>
         
-        <!-- Cookie Banner - Top -->
-        <Transition
-            enter-active-class="transition-all duration-300 ease-out"
-            enter-from-class="-translate-y-full opacity-0"
-            enter-to-class="translate-y-0 opacity-100"
-            leave-active-class="transition-all duration-300 ease-in"
-            leave-from-class="translate-y-0 opacity-100"
-            leave-to-class="-translate-y-full opacity-0"
+        <!-- Cookie Banner - Bottom -->
+        <div
+            v-if="showCookieBanner"
+            class="fixed bottom-0 left-0 right-0 z-50 bg-amber-50 dark:bg-card border-t-2 border-amber-200 dark:border-border px-4 py-3 md:py-2 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]"
         >
-            <div 
-                v-if="showCookieBanner" 
-                class="fixed top-0 left-0 right-0 z-50 bg-amber-50 dark:bg-card border-b-2 border-amber-200 dark:border-border px-4 py-3 md:py-2 shadow-md"
-            >
-                <div class="container mx-auto flex flex-col md:flex-row items-center justify-between gap-3 md:gap-4 text-xs md:text-sm">
-                    <p class="text-gray-700 dark:text-foreground text-center md:text-left flex-1">
-                        Para garantir a melhor experiência em nosso site, utilizamos cookies. Ao continuar navegando, você concorda com o uso de cookies. 
-                        <Link href="/politica-de-privacidade" class="text-orange-600 hover:text-orange-700 font-semibold underline">Saiba mais em nossa Política de Privacidade</Link>
-                    </p>
-                    <button
-                        @click="closeCookieBanner"
-                        class="text-gray-600 dark:text-muted-foreground hover:text-gray-800 dark:hover:text-foreground transition-colors p-1 md:ml-2 flex-shrink-0 cursor-pointer"
-                        aria-label="Fechar banner de cookies"
-                    >
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
+            <div class="container mx-auto relative flex items-center justify-between md:gap-4 text-xs md:text-sm">
+                <p class="text-gray-700 dark:text-foreground text-center md:text-left flex-1 px-2 pr-10 md:pr-0">
+                    Para garantir a melhor experiência em nosso site, utilizamos cookies. Ao continuar navegando, você concorda com o uso de cookies.
+                    <Link href="/politica-de-privacidade" class="text-orange-600 hover:text-orange-700 font-semibold underline">Saiba mais em nossa Política de Privacidade</Link>
+                </p>
+                <button
+                    @click="closeCookieBanner"
+                    class="absolute top-0 right-0 md:relative md:top-auto md:right-auto text-gray-600 dark:text-muted-foreground hover:text-gray-800 dark:hover:text-foreground transition-colors p-1 md:ml-2 flex-shrink-0 cursor-pointer"
+                    aria-label="Fechar banner de cookies"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
-        </Transition>
+        </div>
         
         <!-- Main Content -->
-        <div class="flex-1 flex" :class="{ 'pt-20 md:pt-14': showCookieBanner }">
+        <div class="flex-1 flex">
         <!-- Left Side - Branding -->
         <div class="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-orange-400 via-orange-500 to-amber-500 p-12 flex-col justify-center items-center relative overflow-hidden">
             <!-- Decorative circles -->
