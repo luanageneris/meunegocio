@@ -3,7 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, onBeforeUnmount, onMounted } from 'vue';
 import { useAuth } from '@/composables/useAuth';
 import { usePrivacy } from '@/composables/usePrivacy';
-import { Eye, EyeOff, Moon, Sun, Info } from 'lucide-vue-next';
+import { Eye, EyeOff, Moon, Sun } from 'lucide-vue-next';
 import logoUrl from '../../../img/icon-logo.svg';
 import Footer from '@/components/Footer.vue';
 import AppInlineNotice from '@/components/AppInlineNotice.vue';
@@ -13,12 +13,27 @@ const auth = useAuth();
 const isLoading = ref(false);
 const showCookieBanner = ref(false);
 const inlineErrorMessage = ref('');
-const showPrivacyTooltip = ref(false);
 const email = ref('');
 const password = ref('');
 const showPassword = ref(false);
+const rememberPassword = ref(false);
 const { isPrivacyMode, togglePrivacy } = usePrivacy();
 const { appearance, updateAppearance } = useAppearance();
+
+const soapBubbles = [
+    { size: 38, left: 4, delay: 0, duration: 12 },
+    { size: 18, left: 10, delay: 3, duration: 9 },
+    { size: 72, left: 17, delay: 7, duration: 15 },
+    { size: 28, left: 25, delay: 1, duration: 11 },
+    { size: 52, left: 31, delay: 5, duration: 14 },
+    { size: 14, left: 38, delay: 8, duration: 8 },
+    { size: 64, left: 46, delay: 2, duration: 16 },
+    { size: 24, left: 54, delay: 9, duration: 10 },
+    { size: 44, left: 62, delay: 4, duration: 13 },
+    { size: 20, left: 72, delay: 6, duration: 9 },
+    { size: 58, left: 82, delay: 10, duration: 17 },
+    { size: 32, left: 91, delay: 12, duration: 12 },
+];
 
 function toggleTheme() {
     updateAppearance(appearance.value === 'dark' ? 'light' : 'dark');
@@ -74,10 +89,11 @@ const handleEmailLogin = () => {
     router.post('/login', {
         email: trimmedEmail,
         password: password.value,
-        remember: false,
+        remember: rememberPassword.value,
     }, {
         preserveScroll: true,
         onSuccess: async () => {
+            localStorage.setItem('rememberPassword', rememberPassword.value ? 'true' : 'false');
             await redirectAfterAuthentication();
         },
         onError: (errors: Record<string, string>) => {
@@ -117,6 +133,8 @@ onMounted(() => {
             showCookieBanner.value = true;
         }
 
+        rememberPassword.value = localStorage.getItem('rememberPassword') === 'true';
+
         const urlParams = new URLSearchParams(window.location.search);
         const error = urlParams.get('error');
 
@@ -132,7 +150,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="min-h-screen flex flex-col relative bg-background">
+    <div class="h-dvh overflow-hidden lg:h-auto lg:min-h-screen lg:overflow-visible flex flex-col relative bg-background">
         <Head title="Login - MEU NEGÓCIO" />
 
         <!-- Theme Toggle - fixed top right -->
@@ -171,9 +189,19 @@ onBeforeUnmount(() => {
         <div class="flex-1 flex">
         <!-- Left Side - Branding -->
         <div class="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-orange-400 via-orange-500 to-amber-500 p-12 flex-col justify-center items-center relative overflow-hidden">
-            <!-- Decorative circles -->
-            <div class="absolute top-10 right-10 w-64 h-64 bg-white opacity-10 rounded-full"></div>
-            <div class="absolute bottom-20 left-10 w-96 h-96 bg-white opacity-5 rounded-full"></div>
+            <span
+                v-for="(bubble, index) in soapBubbles"
+                :key="index"
+                class="soap-bubble"
+                :style="{
+                    width: `${bubble.size}px`,
+                    height: `${bubble.size}px`,
+                    left: `${bubble.left}%`,
+                    animationDelay: `${bubble.delay}s`,
+                    animationDuration: `${bubble.duration}s`,
+                }"
+                aria-hidden="true"
+            ></span>
             
             <div class="relative z-10 text-center text-white max-w-md">
                 <img :src="logoUrl" alt="MEU NEGÓCIO" class="w-48 h-48 mx-auto mb-8 drop-shadow-2xl" />
@@ -191,15 +219,15 @@ onBeforeUnmount(() => {
         <div class="w-full lg:w-1/2 flex items-center justify-center p-2 bg-gradient-to-br from-amber-50 to-orange-50 dark:bg-none dark:bg-background">
             <div class="w-full max-w-md">
                 <!-- Logo for mobile -->
-                <div class="lg:hidden text-center mb-8">
-                    <img :src="logoUrl" alt="MEU NEGÓCIO" class="w-24 h-24 mx-auto mb-4" />
-                    <h2 class="text-3xl font-bold text-orange-600">MEU NEGÓCIO</h2>
+                <div class="lg:hidden flex items-center justify-center gap-3 mb-4 md:mb-8">
+                    <img :src="logoUrl" alt="MEU NEGÓCIO" class="w-16 h-16 shrink-0" />
+                    <h2 class="text-2xl font-bold text-orange-600">MEU NEGÓCIO</h2>
                 </div>
 
                 <!-- Login Card -->
-                <div class="bg-white dark:bg-card rounded-2xl shadow-2xl dark:shadow-none dark:border-2 p-4 md:p-12 border border-orange-100 dark:border-border">
-                    <div class="text-center mb-8">
-                        <h3 class="text-2xl font-bold text-gray-800 dark:text-foreground mb-2">Bem-vindo!</h3>
+                <div class="bg-white dark:bg-card rounded-2xl shadow-2xl dark:shadow-none dark:border-2 p-3 sm:p-4 md:p-12 border border-orange-100 dark:border-border">
+                    <div class="text-center mb-4 md:mb-8">
+                        <h3 class="text-2xl font-bold text-gray-800 dark:text-foreground mb-0.5">Bem-vindo!</h3>
                         <p class="text-gray-600 dark:text-muted-foreground">Faça login para continuar</p>
                     </div>
 
@@ -212,28 +240,30 @@ onBeforeUnmount(() => {
                         @dismiss="dismissInlineErrorMessage"
                     />
 
-                    <form @submit.prevent="handleEmailLogin" class="space-y-4">
+                    <form @submit.prevent="handleEmailLogin" class="space-y-2 md:space-y-4">
                         <div>
-                            <label for="email" class="mb-2 block text-sm font-medium text-gray-700 dark:text-foreground">E-mail</label>
                             <input
                                 id="email"
+                                name="email"
                                 v-model="email"
                                 type="email"
                                 autocomplete="email"
-                                class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-800 shadow-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-200 dark:border-border dark:bg-input dark:text-foreground"
+                                aria-label="E-mail"
+                                class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 md:py-3 text-gray-800 shadow-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-200 dark:border-border dark:bg-input dark:text-foreground"
                                 placeholder="seu@email.com"
                             />
                         </div>
 
                         <div>
-                            <label for="password" class="mb-2 block text-sm font-medium text-gray-700 dark:text-foreground">Senha</label>
                             <div class="relative">
                                 <input
                                     id="password"
+                                    name="password"
                                     v-model="password"
                                     :type="showPassword ? 'text' : 'password'"
                                     autocomplete="current-password"
-                                    class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 pr-12 text-gray-800 shadow-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-200 dark:border-border dark:bg-input dark:text-foreground"
+                                    aria-label="Senha"
+                                    class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 md:py-3 pr-12 text-gray-800 shadow-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-200 dark:border-border dark:bg-input dark:text-foreground"
                                     placeholder="••••••••"
                                 />
                                 <button
@@ -248,19 +278,28 @@ onBeforeUnmount(() => {
                             </div>
                         </div>
 
+                        <label class="flex items-center gap-2 py-1 text-sm text-gray-700 dark:text-foreground cursor-pointer">
+                            <input
+                                v-model="rememberPassword"
+                                type="checkbox"
+                                class="h-4 w-4 rounded border-gray-300 text-orange-500 accent-orange-500"
+                            />
+                            <span>Memorizar minha senha</span>
+                        </label>
+
                         <button
                             type="submit"
                             :disabled="isLoading"
-                            class="w-full rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-3 font-semibold text-white shadow-lg shadow-orange-500/20 transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
+                            class="w-full rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-2.5 md:py-3 font-semibold text-white shadow-lg shadow-orange-500/20 transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                         >
                             {{ isLoading ? 'Entrando...' : 'Entrar' }}
                         </button>
                     </form>
 
-                    <div class="mt-4 space-y-4">
+                    <div class="mt-3 md:mt-4 space-y-2 md:space-y-4">
                         <button
                             @click="togglePrivacy"
-                            class="w-full flex items-center justify-between gap-3 bg-gray-50 dark:bg-input border border-gray-200 dark:border-border rounded-xl py-3 px-4 text-gray-700 dark:text-foreground hover:bg-gray-100 dark:hover:bg-accent hover:border-orange-300 transition-all duration-200 cursor-pointer"
+                            class="w-full flex items-center justify-between gap-3 bg-gray-50 dark:bg-input border border-gray-200 dark:border-border rounded-xl py-2 md:py-3 px-4 text-gray-700 dark:text-foreground hover:bg-gray-100 dark:hover:bg-accent hover:border-orange-300 transition-all duration-200 cursor-pointer"
                         >
                             <div class="flex items-center gap-3">
                                 <EyeOff v-if="isPrivacyMode" class="w-5 h-5 text-orange-500" />
@@ -289,29 +328,6 @@ onBeforeUnmount(() => {
                                 </span>
                             </div>
                         </button>
-                        <div class="flex items-center justify-center gap-2">
-                            <p class="text-xs text-gray-500 dark:text-muted-foreground text-center">
-                                Ative para ocultar valores financeiros totais após o login
-                            </p>
-                            <div class="relative">
-                                <button
-                                    type="button"
-                                    @mouseenter="showPrivacyTooltip = true"
-                                    @mouseleave="showPrivacyTooltip = false"
-                                    class="text-gray-400 dark:text-muted-foreground hover:text-orange-500 dark:hover:text-orange-400 transition-colors cursor-pointer flex-shrink-0"
-                                    aria-label="Informações sobre Modo Privacidade"
-                                >
-                                    <Info class="w-4 h-4" />
-                                </button>
-                                <div
-                                    v-if="showPrivacyTooltip"
-                                    class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded-lg whitespace-nowrap pointer-events-none"
-                                >
-                                    Ative para ocultar valores financeiros totais após o login
-                                    <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900 dark:border-t-gray-800"></div>
-                                </div>
-                            </div>
-                        </div>
 
                     </div>
                 </div>
@@ -319,5 +335,54 @@ onBeforeUnmount(() => {
         </div>
         </div>
     </div>
-    <Footer />
+    <Footer compact />
 </template>
+
+<style scoped>
+.soap-bubble {
+    position: absolute;
+    bottom: -96px;
+    z-index: 1;
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    border-radius: 9999px;
+    background:
+        radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.78) 0 5%, rgba(255, 255, 255, 0.12) 18%, transparent 46%),
+        radial-gradient(circle at 68% 70%, rgba(255, 255, 255, 0.08), transparent 58%);
+    box-shadow:
+        inset -5px -7px 12px rgba(255, 255, 255, 0.12),
+        0 8px 18px rgba(255, 255, 255, 0.08);
+    opacity: 0;
+    animation-name: bubble-rise;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes bubble-rise {
+    0% {
+        transform: translate3d(0, 0, 0) scale(0.65);
+        opacity: 0;
+    }
+    10% {
+        opacity: 0.55;
+    }
+    35% {
+        transform: translate3d(28px, -32vh, 0) scale(0.82);
+    }
+    68% {
+        transform: translate3d(-22px, -68vh, 0) scale(1);
+        opacity: 0.42;
+    }
+    100% {
+        transform: translate3d(18px, -105vh, 0) scale(1.12);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .soap-bubble {
+        animation: none;
+        opacity: 0.18;
+        bottom: 12%;
+    }
+}
+</style>
