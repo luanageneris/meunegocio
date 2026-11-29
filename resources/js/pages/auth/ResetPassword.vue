@@ -1,89 +1,120 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import AppInlineNotice from '@/components/AppInlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import AuthLayout from '@/layouts/AuthLayout.vue';
-import { update } from '@/routes/password';
+import { Link } from '@inertiajs/vue3';
+import logoUrl from '../../../img/icon-logo.svg';
 import { Form, Head } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
-const props = defineProps<{
+defineProps<{
     token: string;
     email: string;
+    tokenValid: boolean;
 }>();
 
-const inputEmail = ref(props.email);
+const password = ref('');
+const passwordConfirmation = ref('');
+const hasPasswordConfirmation = computed(() => passwordConfirmation.value.length > 0);
+const passwordsMatch = computed(
+    () => password.value.length > 0
+        && hasPasswordConfirmation.value
+        && password.value === passwordConfirmation.value,
+);
 </script>
 
 <template>
-    <AuthLayout
-        title="Reset password"
-        description="Please enter your new password below"
-    >
-        <Head title="Reset password" />
+    <div class="flex min-h-svh items-center justify-center bg-gradient-to-br from-amber-50 to-orange-50 p-4 dark:bg-none dark:bg-background">
+        <Head title="Redefinir senha" />
 
-        <Form
-            v-bind="update.form()"
-            :transform="(data) => ({ ...data, token, email })"
-            :reset-on-success="['password', 'password_confirmation']"
-            v-slot="{ errors, processing }"
-        >
-            <div class="grid gap-6">
-                <div class="grid gap-2">
-                    <Label for="email">Email</Label>
-                    <Input
-                        id="email"
-                        type="email"
-                        name="email"
-                        autocomplete="email"
-                        v-model="inputEmail"
-                        class="mt-1 block w-full"
-                        readonly
-                    />
-                    <InputError :message="errors.email" class="mt-2" />
-                </div>
+        <main class="w-full max-w-md rounded-2xl border border-orange-100 bg-white p-5 shadow-2xl shadow-orange-500/10 dark:border-border dark:bg-card sm:p-8">
+            <Link href="/login" class="mb-6 flex items-center justify-center gap-3 text-orange-600">
+                <img :src="logoUrl" alt="MEU NEGÓCIO" class="h-14 w-14" />
+                <span class="text-xl font-bold">MEU NEGÓCIO</span>
+            </Link>
 
+            <div class="mb-6 text-center">
+                <h1 class="text-2xl font-bold text-gray-800 dark:text-foreground">Redefinir senha</h1>
+                <p class="mt-1 text-sm text-gray-600 dark:text-muted-foreground">
+                    {{ tokenValid ? 'Informe e confirme sua nova senha abaixo' : 'Não foi possível validar este link' }}
+                </p>
+            </div>
+
+            <div v-if="!tokenValid" class="space-y-5">
+                <AppInlineNotice
+                    variant="error"
+                    title="Link inválido ou expirado"
+                    message="Este link já foi usado ou venceu o prazo de 24 horas. Solicite um novo link para continuar."
+                    :dismissible="false"
+                />
+
+                <Link href="/login" class="block text-center text-sm font-medium text-orange-600 hover:text-orange-700">
+                    Voltar para o login
+                </Link>
+            </div>
+
+            <Form
+                v-else
+                action="/reset-password"
+                method="post"
+                :transform="(data) => ({ ...data, token, email })"
+                :reset-on-success="['password', 'password_confirmation']"
+                v-slot="{ errors, processing }"
+            >
+                <div class="grid gap-6">
                 <div class="grid gap-2">
-                    <Label for="password">Password</Label>
+                    <Label for="password">Nova senha</Label>
                     <Input
                         id="password"
                         type="password"
                         name="password"
+                        v-model="password"
                         autocomplete="new-password"
                         class="mt-1 block w-full"
                         autofocus
-                        placeholder="Password"
+                        placeholder="Nova senha"
                     />
                     <InputError :message="errors.password" />
                 </div>
 
                 <div class="grid gap-2">
                     <Label for="password_confirmation">
-                        Confirm Password
+                        Confirmar nova senha
                     </Label>
                     <Input
                         id="password_confirmation"
                         type="password"
                         name="password_confirmation"
+                        v-model="passwordConfirmation"
                         autocomplete="new-password"
                         class="mt-1 block w-full"
-                        placeholder="Confirm password"
+                        placeholder="Confirme a nova senha"
                     />
                     <InputError :message="errors.password_confirmation" />
+                    <p
+                        v-if="hasPasswordConfirmation"
+                        class="text-sm font-medium"
+                        :class="passwordsMatch ? 'text-green-600' : 'text-red-600'"
+                        role="status"
+                    >
+                        {{ passwordsMatch ? 'As senhas são iguais.' : 'As senhas não são iguais.' }}
+                    </p>
                 </div>
 
                 <Button
                     type="submit"
                     class="mt-4 w-full"
-                    :disabled="processing"
+                    :disabled="processing || !passwordsMatch"
                     data-test="reset-password-button"
                 >
                     <Spinner v-if="processing" />
-                    Reset password
+                    Redefinir senha
                 </Button>
-            </div>
-        </Form>
-    </AuthLayout>
+                </div>
+            </Form>
+        </main>
+    </div>
 </template>

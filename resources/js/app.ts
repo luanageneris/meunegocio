@@ -7,6 +7,7 @@ import { createApp, h } from 'vue';
 import { initializeTheme } from './composables/useAppearance';
 import { useAuth } from './composables/useAuth';
 import { Toaster } from 'vue-sonner';
+import { isPublicAuthPage } from './utils/authPages';
 import {
     startIdleSessionTimeout,
     stopIdleSessionTimeout,
@@ -97,13 +98,7 @@ const synchronizeSessionTimeout = () => {
 // ⭐ CRÍTICO: Detectar se estamos em página pública antes de carregar usuário
 const isPublicPage = () => {
     if (typeof window === 'undefined') return false;
-    const path = window.location.pathname;
-    return path === '/' ||
-           path.includes('/login') || 
-           path.includes('/registre-se') || 
-           path.includes('/oauth/callback') ||
-           path.includes('/auth/google') ||
-           path.includes('/politica-de-privacidade');
+    return isPublicAuthPage();
 };
 
 // Função para renderizar a aplicação

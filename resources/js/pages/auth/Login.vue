@@ -7,6 +7,8 @@ import { Eye, EyeOff, Moon, Sun } from 'lucide-vue-next';
 import logoUrl from '../../../img/icon-logo.svg';
 import Footer from '@/components/Footer.vue';
 import AppInlineNotice from '@/components/AppInlineNotice.vue';
+import AuthInput from '@/components/AuthInput.vue';
+import AuthPrimaryButton from '@/components/AuthPrimaryButton.vue';
 import { useAppearance } from '@/composables/useAppearance';
 
 const auth = useAuth();
@@ -16,7 +18,7 @@ const inlineErrorMessage = ref('');
 const email = ref('');
 const password = ref('');
 const showPassword = ref(false);
-const rememberPassword = ref(false);
+const rememberMe = ref(false);
 const { isPrivacyMode, togglePrivacy } = usePrivacy();
 const { appearance, updateAppearance } = useAppearance();
 
@@ -57,6 +59,31 @@ const normalizeLoginErrorMessage = (message: string) => {
     return message;
 };
 
+const refreshCsrfToken = async () => {
+    const response = await fetch('/auth/csrf-token', {
+        credentials: 'include',
+        headers: {
+            Accept: 'application/json',
+            'Cache-Control': 'no-cache',
+        },
+    });
+
+    if (!response.ok) {
+        throw new Error('Não foi possível preparar o acesso. Recarregue a página e tente novamente.');
+    }
+
+    const payload = await response.json() as { data?: { token?: string } };
+    const token = payload.data?.token;
+
+    if (!token) {
+        throw new Error('Não foi possível preparar o acesso. Recarregue a página e tente novamente.');
+    }
+
+    document.querySelector('meta[name="csrf-token"]')?.setAttribute('content', token);
+
+    return token;
+};
+
 const ensureAuthenticatedUserRedirect = async () => {
     const serverUser = await auth.fetchCurrentUser();
 
@@ -75,7 +102,7 @@ const redirectAfterAuthentication = async () => {
     window.location.href = destination;
 };
 
-const handleEmailLogin = () => {
+const handleEmailLogin = async () => {
     const trimmedEmail = email.value.trim();
 
     if (!trimmedEmail || !password.value) {
@@ -86,25 +113,37 @@ const handleEmailLogin = () => {
     isLoading.value = true;
     inlineErrorMessage.value = '';
 
-    router.post('/login', {
-        email: trimmedEmail,
-        password: password.value,
-        remember: rememberPassword.value,
-    }, {
-        preserveScroll: true,
-        onSuccess: async () => {
-            localStorage.setItem('rememberPassword', rememberPassword.value ? 'true' : 'false');
-            await redirectAfterAuthentication();
-        },
-        onError: (errors: Record<string, string>) => {
-            const firstError = Object.values(errors)[0] || 'Não foi possível entrar no sistema.';
-            inlineErrorMessage.value = normalizeLoginErrorMessage(firstError);
-            isLoading.value = false;
-        },
-        onFinish: () => {
-            isLoading.value = false;
-        },
-    });
+    try {
+        const csrfToken = await refreshCsrfToken();
+
+        router.post('/login', {
+            email: trimmedEmail,
+            password: password.value,
+            remember: rememberMe.value,
+        }, {
+            headers: {
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            preserveScroll: true,
+            onSuccess: async () => {
+                localStorage.setItem('rememberLogin', rememberMe.value ? 'true' : 'false');
+                await redirectAfterAuthentication();
+            },
+            onError: (errors: Record<string, string>) => {
+                const firstError = Object.values(errors)[0] || 'Não foi possível entrar no sistema.';
+                inlineErrorMessage.value = normalizeLoginErrorMessage(firstError);
+                isLoading.value = false;
+            },
+            onFinish: () => {
+                isLoading.value = false;
+            },
+        });
+    } catch (error) {
+        inlineErrorMessage.value = error instanceof Error
+            ? error.message
+            : 'Sua sessão expirou. Tente entrar novamente.';
+        isLoading.value = false;
+    }
 };
 
 const closeCookieBanner = () => {
@@ -120,8 +159,24 @@ const handlePageShow = async (event: PageTransitionEvent) => {
     await ensureAuthenticatedUserRedirect();
 };
 
+const handleInvalidInertiaResponse = (event: Event) => {
+    const invalidEvent = event as CustomEvent<{ response: { status: number } }>;
+
+    if (invalidEvent.detail.response.status !== 419) {
+        return;
+    }
+
+    invalidEvent.preventDefault();
+    inlineErrorMessage.value = 'Sua sessão expirou. Seus dados foram mantidos; tente entrar novamente.';
+    isLoading.value = false;
+    void refreshCsrfToken().catch(() => {
+        inlineErrorMessage.value = 'Sua sessão expirou. Tente entrar novamente ou recarregue a página.';
+    });
+};
+
 onMounted(() => {
     window.addEventListener('pageshow', handlePageShow);
+    document.addEventListener('inertia:invalid', handleInvalidInertiaResponse);
 
     void ensureAuthenticatedUserRedirect().then((wasRedirected) => {
         if (wasRedirected) {
@@ -133,7 +188,8 @@ onMounted(() => {
             showCookieBanner.value = true;
         }
 
-        rememberPassword.value = localStorage.getItem('rememberPassword') === 'true';
+        rememberMe.value = localStorage.getItem('rememberLogin') === 'true'
+            || localStorage.getItem('rememberPassword') === 'true';
 
         const urlParams = new URLSearchParams(window.location.search);
         const error = urlParams.get('error');
@@ -146,11 +202,12 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     window.removeEventListener('pageshow', handlePageShow);
+    document.removeEventListener('inertia:invalid', handleInvalidInertiaResponse);
 });
 </script>
 
 <template>
-    <div class="h-dvh overflow-hidden lg:h-auto lg:min-h-screen lg:overflow-visible flex flex-col relative bg-background">
+    <div class="h-dvh overflow-hidden flex flex-col relative bg-background">
         <Head title="Login - MEU NEGÓCIO" />
 
         <!-- Theme Toggle - fixed top right -->
@@ -186,7 +243,7 @@ onBeforeUnmount(() => {
         </div>
         
         <!-- Main Content -->
-        <div class="flex-1 flex">
+        <div class="flex-1 min-h-0 flex">
         <!-- Left Side - Branding -->
         <div class="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-orange-400 via-orange-500 to-amber-500 p-12 flex-col justify-center items-center relative overflow-hidden">
             <span
@@ -206,13 +263,8 @@ onBeforeUnmount(() => {
             <div class="relative z-10 text-center text-white max-w-md">
                 <img :src="logoUrl" alt="MEU NEGÓCIO" class="w-48 h-48 mx-auto mb-8 drop-shadow-2xl" />
                 <h1 class="text-5xl font-bold mb-6 drop-shadow-lg">MEU NEGÓCIO</h1>
-                <p class="text-xl leading-relaxed opacity-95 font-medium">
-                    Liberte o potencial do seu negócio!
-                </p>
-                <p class="mt-6 text-md opacity-90">
-                    Controle financeiro completo para pequenas empresas
-                </p>
             </div>
+            <Footer compact in-branding />
         </div>
 
         <!-- Right Side - Login Form -->
@@ -231,25 +283,15 @@ onBeforeUnmount(() => {
                         <p class="text-gray-600 dark:text-muted-foreground">Faça login para continuar</p>
                     </div>
 
-                    <AppInlineNotice
-                        v-if="inlineErrorMessage"
-                        class="mb-6"
-                        variant="error"
-                        title="Falha ao entrar"
-                        :message="inlineErrorMessage"
-                        @dismiss="dismissInlineErrorMessage"
-                    />
-
                     <form @submit.prevent="handleEmailLogin" class="space-y-2 md:space-y-4">
                         <div>
-                            <input
+                            <AuthInput
                                 id="email"
                                 name="email"
                                 v-model="email"
                                 type="email"
                                 autocomplete="email"
                                 aria-label="E-mail"
-                                class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 md:py-3 text-gray-800 shadow-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-200 dark:border-border dark:bg-input dark:text-foreground"
                                 placeholder="seu@email.com"
                             />
                         </div>
@@ -280,23 +322,40 @@ onBeforeUnmount(() => {
 
                         <label class="flex items-center gap-2 py-1 text-sm text-gray-700 dark:text-foreground cursor-pointer">
                             <input
-                                v-model="rememberPassword"
+                                v-model="rememberMe"
+                                name="remember"
                                 type="checkbox"
                                 class="h-4 w-4 rounded border-gray-300 text-orange-500 accent-orange-500"
                             />
-                            <span>Memorizar minha senha</span>
+                            <span>Manter conectado</span>
                         </label>
 
-                        <button
+                        <Transition name="login-notice">
+                            <AppInlineNotice
+                                v-if="inlineErrorMessage"
+                                variant="error"
+                                title="Falha ao entrar"
+                                :message="inlineErrorMessage"
+                                @dismiss="dismissInlineErrorMessage"
+                            />
+                        </Transition>
+
+                        <AuthPrimaryButton
                             type="submit"
                             :disabled="isLoading"
-                            class="w-full rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-2.5 md:py-3 font-semibold text-white shadow-lg shadow-orange-500/20 transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                         >
                             {{ isLoading ? 'Entrando...' : 'Entrar' }}
-                        </button>
+                        </AuthPrimaryButton>
                     </form>
 
                     <div class="mt-3 md:mt-4 space-y-2 md:space-y-4">
+                        <Link
+                            href="/forgot-password"
+                            class="block cursor-pointer text-center text-sm font-semibold text-orange-600 transition-colors hover:text-orange-700"
+                        >
+                            Recuperar acesso
+                        </Link>
+
                         <button
                             @click="togglePrivacy"
                             class="w-full flex items-center justify-between gap-3 bg-gray-50 dark:bg-input border border-gray-200 dark:border-border rounded-xl py-2 md:py-3 px-4 text-gray-700 dark:text-foreground hover:bg-gray-100 dark:hover:bg-accent hover:border-orange-300 transition-all duration-200 cursor-pointer"
@@ -333,12 +392,33 @@ onBeforeUnmount(() => {
                 </div>
             </div>
         </div>
+            <div class="lg:hidden">
+                <Footer compact />
+            </div>
         </div>
     </div>
-    <Footer compact />
 </template>
 
 <style scoped>
+.login-notice-enter-active,
+.login-notice-leave-active {
+    max-height: 12rem;
+    overflow: hidden;
+    transition:
+        opacity 220ms ease,
+        transform 220ms ease,
+        max-height 220ms ease,
+        margin-bottom 220ms ease;
+}
+
+.login-notice-enter-from,
+.login-notice-leave-to {
+    max-height: 0;
+    margin-bottom: 0;
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+}
+
 .soap-bubble {
     position: absolute;
     bottom: -96px;
@@ -379,6 +459,11 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .login-notice-enter-active,
+    .login-notice-leave-active {
+        transition-duration: 1ms;
+    }
+
     .soap-bubble {
         animation: none;
         opacity: 0.18;

@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue';
 import axios from 'axios';
+import { isPublicAuthPage } from '@/utils/authPages';
 
 // ⭐ CRÍTICO: Configurar axios globalmente para enviar cookies
 axios.defaults.withCredentials = true;
@@ -65,10 +66,7 @@ export const useAuth = () => {
                     if (typeof window !== 'undefined') {
                         // ⭐ NÃO redirecionar se já estamos em página de login/registro
                         const currentPath = window.location.pathname;
-                        const isAuthPage = currentPath.includes('/login') || 
-                                          currentPath.includes('/registre-se') || 
-                                          currentPath.includes('/oauth/callback') ||
-                                          currentPath.includes('/auth/google');
+                        const isAuthPage = isPublicAuthPage(currentPath);
                         
                         if (!isAuthPage) {
                             window.location.href = '/login?error=unauthorized';

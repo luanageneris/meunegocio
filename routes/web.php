@@ -2,9 +2,6 @@
 
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use Laravel\Fortify\Features;
-use App\Http\Controllers\Api\AuthController;
-use App\Http\Middleware\CheckSanctumToken;
 
 Route::get('/', function () {
     return Inertia::render('Welcome', [
@@ -15,6 +12,19 @@ Route::get('/', function () {
 Route::get('/login', function () {
     return Inertia::render('auth/Login');
 })->middleware('guest')->name('login');
+
+Route::get('/auth/csrf-token', function () {
+    return response()->json([
+        'data' => [
+            'token' => csrf_token(),
+        ],
+    ])->header('Cache-Control', 'no-store, private');
+})->name('auth.csrf-token');
+
+Route::get('/email-logo.svg', fn () => response()->file(
+    resource_path('img/icon-logo.svg'),
+    ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'public, max-age=86400'],
+))->name('email.logo');
 
 Route::redirect('/register', '/login');
 Route::redirect('/registre-se', '/login');

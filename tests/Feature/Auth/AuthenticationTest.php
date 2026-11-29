@@ -1,9 +1,12 @@
 <?php
 
+use App\Jobs\SendLoginLockoutAlert;
 use App\Models\AuditLog;
+use App\Models\Company;
 use App\Models\User;
+use App\Services\LoginThrottleService;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Bus;
 use Laravel\Fortify\Features;
 
 test('login screen can be rendered', function () {
@@ -12,31 +15,77 @@ test('login screen can be rendered', function () {
     $response->assertStatus(200);
 });
 
+test('login csrf token can be renewed after an idle form', function () {
+    $this->withSession(['_token' => 'expired-token'])
+        ->getJson(route('auth.csrf-token'))
+        ->assertOk()
+        ->assertJsonStructure(['data' => ['token']])
+        ->assertHeader('Cache-Control', 'no-store, private');
+});
+
 test('web sessions expire after 15 minutes and when the browser closes', function () {
     expect(config('session.lifetime'))->toBe(15);
     expect(config('session.expire_on_close'))->toBeTrue();
 });
 
-test('remember cookies cannot restore authentication after browser close', function () {
-    $user = User::factory()->create();
-    $user->setRememberToken(str()->random(60));
-    $user->save();
-
+test('users can stay authenticated when remember is selected', function () {
+    $user = User::factory()->withoutTwoFactor()->create();
     $recallerName = Auth::guard('web')->getRecallerName();
-    $recallerValue = implode('|', [
-        $user->getAuthIdentifier(),
-        $user->getRememberToken(),
-        $user->getAuthPassword(),
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+        'remember' => true,
     ]);
 
-    $response = $this->withCookie(
-        $recallerName,
-        Crypt::encryptString($recallerValue),
-    )->get(route('login'));
+    $this->assertAuthenticatedAs($user);
+    $response->assertCookie($recallerName);
+    expect($user->fresh()->getRememberToken())->not->toBeNull();
+});
 
-    $response->assertOk();
-    $response->assertCookieExpired($recallerName);
+test('users do not receive a remember cookie when remember is not selected', function () {
+    $user = User::factory()->withoutTwoFactor()->create([
+        'remember_token' => null,
+    ]);
+    $recallerName = Auth::guard('web')->getRecallerName();
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+        'remember' => false,
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertCookieMissing($recallerName);
+});
+
+test('logout expires the remember cookie and invalidates its token', function () {
+    $user = User::factory()->withoutTwoFactor()->create();
+    $recallerName = Auth::guard('web')->getRecallerName();
+
+    $loginResponse = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+        'remember' => true,
+    ]);
+
+    $rememberToken = $user->fresh()->getRememberToken();
+
+    expect($rememberToken)->not->toBeNull();
+
+    $rememberCookie = collect($loginResponse->headers->getCookies())
+        ->first(fn ($cookie) => $cookie->getName() === $recallerName);
+
+    expect($rememberCookie)->not->toBeNull();
+
+    $response = $this->withUnencryptedCookie(
+        $recallerName,
+        $rememberCookie->getValue(),
+    )->post(route('logout'));
+
     $this->assertGuest();
+    $response->assertCookieExpired($recallerName);
+    expect($user->fresh()->getRememberToken())->not->toBe($rememberToken);
 });
 
 test('authenticated users are redirected away from login screen', function () {
@@ -57,6 +106,21 @@ test('users can authenticate using the login screen', function () {
 
     $this->assertAuthenticated();
     $response->assertRedirect(route('dashboard', absolute: false));
+});
+
+test('successful logins do not accumulate rate limit attempts', function () {
+    $user = User::factory()->withoutTwoFactor()->create();
+
+    for ($attempt = 1; $attempt <= LoginThrottleService::MAX_ATTEMPTS + 2; $attempt++) {
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertAuthenticatedAs($user);
+        $this->post(route('logout'))->assertRedirect(route('home'));
+        $this->assertGuest();
+    }
 });
 
 test('users with two factor enabled are redirected to two factor challenge', function () {
@@ -137,6 +201,39 @@ test('users are rate limited', function () {
     $response->assertJsonPath('message', 'Muitas tentativas de login. Tente novamente em 15 minuto(s).');
 });
 
+test('login lockout schedules only one security alert for the same user and ip', function () {
+    Bus::fake();
+    $user = User::factory()->create();
+
+    for ($attempt = 1; $attempt <= LoginThrottleService::MAX_ATTEMPTS; $attempt++) {
+        $this->withServerVariables([
+            'HTTP_USER_AGENT' => 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/142.0.0.0 Safari/537.36',
+        ])->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+        ])->assertRedirect();
+    }
+
+    $this->withServerVariables([
+        'HTTP_USER_AGENT' => 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/142.0.0.0 Safari/537.36',
+    ])->postJson(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'wrong-password',
+    ])->assertTooManyRequests();
+
+    $this->withServerVariables([
+        'HTTP_USER_AGENT' => 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/142.0.0.0 Safari/537.36',
+    ])->postJson(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'wrong-password',
+    ])->assertTooManyRequests();
+
+    Bus::assertDispatchedTimes(SendLoginLockoutAlert::class, 1);
+    Bus::assertDispatched(SendLoginLockoutAlert::class, fn (SendLoginLockoutAlert $job) => $job->userId === $user->id
+        && str_contains($job->userAgent, 'Chrome')
+        && $job->userAgent !== '');
+});
+
 test('successful login is stored in audit history with ip and location', function () {
     $user = User::factory()->create([
         'last_login_at' => null,
@@ -162,7 +259,7 @@ test('successful login is stored in audit history with ip and location', functio
 });
 
 test('root user can unlock login attempts before decay window', function () {
-    $company = \App\Models\Company::factory()->create();
+    $company = Company::factory()->create();
 
     $root = User::factory()->root()->create([
         'company_id' => $company->id,

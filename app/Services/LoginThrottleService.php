@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 class LoginThrottleService
 {
     public const MAX_ATTEMPTS = 5;
+
     public const DECAY_MINUTES = 15;
 
     public function makeThrottleKey(string $email, ?string $ipAddress): string
@@ -33,6 +34,7 @@ class LoginThrottleService
 
         foreach (array_unique($keys) as $key) {
             RateLimiter::clear($key);
+            RateLimiter::clear(md5('login'.$key));
             $cleared++;
         }
 
