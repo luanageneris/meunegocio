@@ -10,6 +10,7 @@ import { computed, ref } from 'vue';
 defineProps<{
     status?: string;
     submittedEmail?: string;
+    serviceError?: string;
 }>();
 
 const email = ref('');
@@ -37,6 +38,14 @@ const validEmail = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.
                 <div v-if="status" class="mb-5 rounded-lg border border-green-300 bg-green-50 p-3 text-sm font-medium text-green-700">
                     {{ status }}
                     <span v-if="submittedEmail" class="mt-1 block font-semibold">{{ submittedEmail }}</span>
+                </div>
+
+                <div
+                    v-if="serviceError"
+                    role="alert"
+                    class="mb-5 rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-700 dark:border-red-200/20 dark:bg-red-700/10 dark:text-red-300"
+                >
+                    {{ serviceError }}
                 </div>
 
                 <div class="space-y-6">

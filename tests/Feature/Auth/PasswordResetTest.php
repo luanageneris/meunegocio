@@ -4,11 +4,13 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\LoginThrottleService;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Contracts\Auth\PasswordBroker;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 test('reset password link screen can be rendered', function () {
     $response = $this->get(route('password.request'));
@@ -40,6 +42,27 @@ test('password recovery response does not reveal whether an email exists', funct
         ->assertSessionHas('status', $genericMessage)
         ->assertSessionHas('email_submitted', 'unknown@example.test')
         ->assertSessionHasNoErrors();
+});
+
+test('password recovery shows a friendly message when email delivery is unavailable', function () {
+    $broker = Mockery::mock(PasswordBroker::class);
+    $broker->shouldReceive('sendResetLink')
+        ->once()
+        ->with(['email' => 'user@example.test'])
+        ->andThrow(new TransportException('SMTP authentication failed'));
+
+    Password::shouldReceive('broker')
+        ->once()
+        ->with('users')
+        ->andReturn($broker);
+
+    $this->from(route('password.request'))
+        ->followingRedirects()
+        ->post(route('password.email'), ['email' => 'user@example.test'])
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('auth/ForgotPassword')
+            ->where('serviceError', 'O serviço de envio de e-mails está temporariamente indisponível. Tente novamente mais tarde.'));
 });
 
 test('password recovery requires a valid email in portuguese', function () {
