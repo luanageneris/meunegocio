@@ -5,6 +5,7 @@ use App\Models\User;
 use App\Services\LoginThrottleService;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Auth\PasswordBroker;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -113,6 +114,77 @@ test('reset password screen can be rendered', function () {
     });
 });
 
+test('opening a reset link logs out the current browser even when signed in as another user', function () {
+    $signedInUser = User::factory()->create();
+    $resetUser = User::factory()->create();
+    $token = Password::createToken($resetUser);
+    $rememberToken = $signedInUser->getRememberToken();
+
+    $this->actingAs($signedInUser)->withSession(['private_data' => 'existing-session']);
+    $sessionId = session()->getId();
+    $csrfToken = session()->token();
+
+    $this->get(route('password.reset', [
+        'token' => $token,
+        'email' => $resetUser->email,
+    ]))->assertOk()
+        ->assertSessionMissing('private_data')
+        ->assertInertia(fn ($page) => $page
+            ->component('auth/ResetPassword')
+            ->where('tokenValid', true)
+            ->where('email', $resetUser->email)
+            ->where('auth.user', null));
+
+    $this->assertGuest();
+    expect(session()->getId())->not->toBe($sessionId)
+        ->and(session()->token())->not->toBe($csrfToken)
+        ->and($signedInUser->fresh()->getRememberToken())->toBe($rememberToken);
+
+    $this->post(route('password.update'), [
+        'token' => $token,
+        'email' => $resetUser->email,
+        'password' => 'newpassword123',
+        'password_confirmation' => 'newpassword123',
+    ])->assertSessionHasNoErrors()
+        ->assertRedirect(route('login'));
+
+    expect(Hash::check('newpassword123', $resetUser->fresh()->password))->toBeTrue();
+});
+
+test('a reset link clears remember me authentication in the current browser', function () {
+    $user = User::factory()->create();
+    $token = Password::createToken($user);
+    $guard = Auth::guard('web');
+    $rememberCookie = implode('|', [
+        $user->id,
+        $user->getRememberToken(),
+        $guard->hashPasswordForCookie($user->password),
+    ]);
+
+    $this->withCookie($guard->getRecallerName(), $rememberCookie)
+        ->get(route('password.reset', [
+            'token' => $token,
+            'email' => $user->email,
+        ]))->assertOk()
+        ->assertCookieExpired($guard->getRecallerName())
+        ->assertInertia(fn ($page) => $page->where('tokenValid', true));
+
+    $this->assertGuest();
+});
+
+test('an invalid reset link still logs out the browser and shows the invalid link screen', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('password.reset', [
+            'token' => 'invalid-token',
+            'email' => $user->email,
+        ]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('tokenValid', false));
+
+    $this->assertGuest();
+});
+
 test('password can be reset with valid token', function () {
     Notification::fake();
 
@@ -183,6 +255,22 @@ test('password confirmation mismatch returns a portuguese message', function () 
     ]);
 });
 
+test('short reset passwords return a portuguese validation message', function () {
+    $user = User::factory()->create();
+    $token = Password::createToken($user);
+
+    $this->post(route('password.update'), [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'short',
+        'password_confirmation' => 'short',
+    ])->assertSessionHasErrors([
+        'password' => 'A senha deve ter pelo menos 8 caracteres.',
+    ]);
+
+    expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
+});
+
 test('expired or already used reset links are identified when opened', function () {
     $user = User::factory()->create();
 
@@ -197,10 +285,11 @@ test('password reset links expire after 24 hours', function () {
     expect(config('auth.passwords.users.expire'))->toBe(1440);
 });
 
-test('password reset invalidates existing sessions and remember token', function () {
+test('password reset invalidates all user sessions without deleting other users sessions', function () {
     config(['session.driver' => 'database']);
 
     $user = User::factory()->create();
+    $otherUser = User::factory()->create();
     $oldRememberToken = $user->getRememberToken();
     $token = Password::createToken($user);
 
@@ -213,6 +302,83 @@ test('password reset invalidates existing sessions and remember token', function
         'last_activity' => now()->timestamp,
     ]);
 
+    DB::table('sessions')->insert([
+        [
+            'id' => 'second-device-session',
+            'user_id' => $user->id,
+            'payload' => 'test',
+            'last_activity' => now()->timestamp,
+        ],
+        [
+            'id' => 'other-user-session',
+            'user_id' => $otherUser->id,
+            'payload' => 'test',
+            'last_activity' => now()->timestamp,
+        ],
+    ]);
+
+    $this->post(route('password.update'), [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'newpassword123',
+        'password_confirmation' => 'newpassword123',
+    ])->assertSessionHasNoErrors()
+        ->assertRedirect(route('login'));
+
+    expect(DB::table('sessions')->where('user_id', $user->id)->exists())->toBeFalse()
+        ->and(DB::table('sessions')->where('user_id', $otherUser->id)->exists())->toBeTrue()
+        ->and($user->fresh()->getRememberToken())->not->toBe($oldRememberToken);
+});
+
+test('sessions using the previous password are redirected to login after a password reset', function () {
+    config(['session.driver' => 'array']);
+    $user = User::factory()->create();
+    $oldPasswordHash = Auth::guard('web')->hashPasswordForCookie($user->password);
+    $token = Password::createToken($user);
+
+    $this->post(route('password.update'), [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'newpassword123',
+        'password_confirmation' => 'newpassword123',
+    ])->assertSessionHasNoErrors()
+        ->assertRedirect(route('login'));
+
+    $this->actingAs($user->fresh())
+        ->withSession(['password_hash_web' => $oldPasswordHash])
+        ->get(route('dashboard'))
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest('web');
+    Auth::forgetGuards();
+
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertSessionHasErrors('email');
+
+    $this->assertGuest();
+
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'newpassword123',
+    ])->assertSessionHasNoErrors()
+        ->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertAuthenticatedAs($user->fresh());
+});
+
+test('remember cookies issued before a password reset cannot restore authentication', function () {
+    $user = User::factory()->create();
+    $guard = Auth::guard('web');
+    $recallerName = $guard->getRecallerName();
+    $oldCookie = implode('|', [
+        $user->id,
+        $user->getRememberToken(),
+        $guard->hashPasswordForCookie($user->password),
+    ]);
+    $token = Password::createToken($user);
+
     $this->post(route('password.update'), [
         'token' => $token,
         'email' => $user->email,
@@ -220,8 +386,13 @@ test('password reset invalidates existing sessions and remember token', function
         'password_confirmation' => 'newpassword123',
     ])->assertSessionHasNoErrors();
 
-    expect(DB::table('sessions')->where('user_id', $user->id)->exists())->toBeFalse()
-        ->and($user->fresh()->getRememberToken())->not->toBe($oldRememberToken);
+    Auth::forgetGuards();
+
+    $this->withCookie($recallerName, $oldCookie)
+        ->get(route('dashboard'))
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
 });
 
 test('password reset clears login lockouts for the user', function () {

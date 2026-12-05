@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 
 test('password update page is displayed', function () {
     $user = User::factory()->create();
@@ -64,4 +65,44 @@ test('current password is required to update password', function () {
     $response
         ->assertSessionHasErrors('current_password')
         ->assertRedirect(route('user-password.edit'));
+});
+
+test('short passwords return a portuguese message when changing a password', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->put(route('user-password.update'), [
+            'current_password' => 'password',
+            'password' => 'short',
+            'password_confirmation' => 'short',
+        ])->assertSessionHasErrors([
+            'password' => 'A senha deve ter pelo menos 8 caracteres.',
+        ]);
+
+    expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
+});
+
+test('password strength validation messages are in portuguese', function () {
+    $previousDefault = Password::$defaultCallback;
+    Password::defaults(fn () => Password::min(8)->letters()->mixedCase()->numbers()->symbols());
+
+    try {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->put(route('user-password.update'), [
+                'current_password' => 'password',
+                'password' => '12345678',
+                'password_confirmation' => '12345678',
+            ])->assertSessionHasErrors([
+                'password' => 'A senha deve conter letras maiúsculas e minúsculas.',
+            ]);
+
+        expect(session('errors')->get('password'))->toContain(
+            'A senha deve conter pelo menos uma letra.',
+            'A senha deve conter pelo menos um símbolo.',
+        );
+    } finally {
+        Password::$defaultCallback = $previousDefault;
+    }
 });

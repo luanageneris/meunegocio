@@ -23,16 +23,7 @@ class ResetUserPassword implements ResetsUserPasswords
     {
         Validator::make($input, [
             'password' => $this->passwordRules(),
-        ], [
-            'password.required' => 'Informe uma nova senha.',
-            'password.string' => 'A senha informada deve ser um texto válido.',
-            'password.confirmed' => 'A confirmação da senha não corresponde à nova senha.',
-            'password.letters' => 'A senha deve conter pelo menos uma letra.',
-            'password.mixed' => 'A senha deve conter letras maiúsculas e minúsculas.',
-            'password.numbers' => 'A senha deve conter pelo menos um número.',
-            'password.symbols' => 'A senha deve conter pelo menos um símbolo.',
-            'password.uncompromised' => 'Esta senha já apareceu em um vazamento. Escolha outra senha.',
-        ])->validate();
+        ], $this->passwordValidationMessages())->validate();
 
         $knownIpAddresses = AuditLog::query()
             ->where('user_id', $user->id)
@@ -52,7 +43,8 @@ class ResetUserPassword implements ResetsUserPasswords
         ])->saveQuietly();
 
         if (config('session.driver') === 'database') {
-            DB::table(config('session.table', 'sessions'))
+            DB::connection(config('session.connection'))
+                ->table(config('session.table', 'sessions'))
                 ->where('user_id', $user->id)
                 ->delete();
         }

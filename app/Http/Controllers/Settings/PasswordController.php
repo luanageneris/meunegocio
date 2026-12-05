@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Fortify\PasswordValidationRules;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PasswordController extends Controller
 {
+    use PasswordValidationRules;
+
     /**
      * Show the user's password settings page.
      */
@@ -27,8 +29,9 @@ class PasswordController extends Controller
     {
         $validated = $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', Password::defaults(), 'confirmed'],
+            'password' => $this->passwordRules(),
         ], [
+            ...$this->passwordValidationMessages(),
             'current_password.required' => 'Informe sua senha atual.',
             'current_password.current_password' => 'A senha atual informada está incorreta.',
             'password.required' => 'Informe a nova senha.',

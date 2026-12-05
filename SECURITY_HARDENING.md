@@ -7,6 +7,14 @@
 
 ## 1. Autenticação & Tokens
 
+### Recuperação de senha com sessão ativa
+- Ao abrir `/reset-password/{token}`, [LogoutBeforePasswordReset](app/Http/Middleware/LogoutBeforePasswordReset.php) encerra a sessão e remove o cookie de "lembrar de mim" do navegador antes do middleware `guest` e do compartilhamento de dados do Inertia.
+- A sessão e o token CSRF são renovados. Abrir o link não altera sessões ou tokens de outros dispositivos; as regras existentes de invalidação após redefinir a senha continuam valendo.
+- Links inválidos ou expirados também encerram a sessão do navegador, mas não permitem alterar a senha. A página de redefinição usa `Cache-Control: no-store, private`.
+- Após redefinir a senha, todas as sessões daquele usuário no banco configurado para sessões são removidas e o token de "lembrar de mim" é renovado. O middleware `AuthenticateSession` do Sanctum também rejeita sessões que ainda contenham o hash da senha anterior, inclusive com outros drivers de sessão.
+- A redefinição redireciona para o login. Nos outros dispositivos, a sessão expirada é detectada na próxima requisição; a senha antiga não permite autenticar novamente.
+- A alteração de senha nas configurações e a redefinição pelo link compartilham mensagens de validação em português, incluindo tamanho mínimo, confirmação e requisitos de complexidade, sem alterar a política de senha existente.
+
 ### ✅ OAuth Flow - Token NOT Exposed in URL
 - **Issue Resolvido**: Token Sanctum estava em query string do callback OAuth
 - **Solução**: Backend mantém sessão OAuth em cookie httpOnly. Frontend busca dados via endpoint seguro.

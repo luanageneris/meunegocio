@@ -65,6 +65,24 @@ const passwordsMatch = computed(
                 v-slot="{ errors, processing }"
             >
                 <div class="grid gap-6">
+                <section
+                    id="password-guidance"
+                    aria-labelledby="password-guidance-title"
+                    class="rounded-lg border border-orange-200 bg-orange-50 p-3 text-sm text-gray-700 dark:border-border dark:bg-muted dark:text-muted-foreground"
+                >
+                    <h2 id="password-guidance-title" class="font-semibold text-gray-800 dark:text-foreground">
+                        Como escolher sua nova senha
+                    </h2>
+                    <p class="mt-1">Para ser válida, a senha deve ter pelo menos 8 caracteres e ser igual nos dois campos.</p>
+                    <p class="mt-3 font-medium">Para maior segurança, recomendamos:</p>
+                    <ul class="mt-1 list-disc space-y-1 pl-5">
+                        <li>Usar 12 ou mais caracteres, ou uma frase longa com palavras sem relação entre si.</li>
+                        <li>Combinar letras maiúsculas e minúsculas, números e símbolos.</li>
+                        <li>Não usar nomes, datas de nascimento ou sequências como “12345678”.</li>
+                        <li>Criar uma senha exclusiva, diferente das usadas em outros serviços.</li>
+                    </ul>
+                </section>
+
                 <div class="grid gap-2">
                     <Label for="password">Nova senha</Label>
                     <Input
@@ -73,6 +91,7 @@ const passwordsMatch = computed(
                         name="password"
                         v-model="password"
                         autocomplete="new-password"
+                        aria-describedby="password-guidance"
                         class="mt-1 block w-full"
                         autofocus
                         placeholder="Nova senha"

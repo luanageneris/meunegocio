@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureMasterAdminAccess;
 use App\Http\Middleware\EnsureUserIsRoot;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\LogoutBeforePasswordReset;
 use App\Http\Middleware\PreventAuthenticatedPageCache;
 use App\Http\Middleware\SetSecurityHeaders;
 use App\Http\Middleware\TrackChanges;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Laravel\Sanctum\Http\Middleware\AuthenticateSession;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -28,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             HandleAppearance::class,
+            LogoutBeforePasswordReset::class,
+            AuthenticateSession::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             SetSecurityHeaders::class,
