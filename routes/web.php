@@ -82,6 +82,10 @@ Route::get('/politica-de-privacidade', function () {
     return Inertia::render('PoliticaPrivacidade');
 })->name('politica-privacidade');
 
+Route::get('/termos', function () {
+    return Inertia::render('Termos');
+})->name('termos');
+
 Route::get('dashboard', function () {
     return Inertia::render('Dashboard');
 })->middleware(['auth:sanctum', 'verified', 'prevent.auth.cache'])->name('dashboard');

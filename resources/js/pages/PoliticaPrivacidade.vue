@@ -27,19 +27,26 @@ const handleBack = () => {
 </script>
 
 <template>
-    <div class="min-h-screen bg-gradient-to-br from-amber-50 via-white to-orange-100 text-gray-900 dark:bg-brand-dark dark:text-foreground">
+    <div class="min-h-screen bg-gradient-to-br from-amber-50 via-white to-orange-100 text-gray-900 dark:bg-brand-dark dark:text-foreground dark:[&_.bg-orange-100]:bg-orange-500/20 dark:[&_.bg-orange-50]:bg-orange-500/10 dark:[&_.border-orange-100]:border-border dark:[&_.text-gray-700]:text-muted-foreground dark:[&_.text-gray-800]:text-foreground dark:[&_.text-gray-900]:text-foreground dark:[&_.text-orange-700]:text-orange-300 [&_.p-4]:p-3 [&_h2.text-gray-900]:text-primary dark:[&_h2.text-gray-900]:text-primary [&_.text-2xl]:text-lg sm:[&_.text-2xl]:text-xl [&_.text-lg]:text-base [&_.text-gray-700]:text-sm [&_.text-gray-800]:text-sm [&_.h-10]:h-8 [&_.w-10]:w-8 [&_.h-10]:text-sm [&_.h-10]:self-start [&_.h-10]:shrink-0">
         <Head title="Política de Privacidade - MEU NEGÓCIO" />
 
-        <header class="max-w-6xl mx-auto px-3 pt-10 pb-6 lg:px-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="sticky top-0 z-30 bg-white/90 dark:bg-(--brand-dark-background)/90">
+            <p class="max-w-6xl mx-auto px-3 py-3 text-center text-sm font-semibold text-orange-600 lg:px-8">Privacidade e proteção de dados</p>
+            <div
+                class="pointer-events-none absolute inset-x-0 top-full h-6 bg-gradient-to-b from-white/90 to-transparent dark:from-(--brand-dark-background)/90"
+                aria-hidden="true"
+            ></div>
+        </div>
+
+        <header class="max-w-6xl mx-auto px-3 pt-4 pb-4 lg:px-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <p class="text-sm font-semibold text-orange-600">Privacidade e proteção de dados</p>
                 <h1 class="text-3xl sm:text-4xl font-black leading-tight text-gray-900">Política de Privacidade</h1>
                 <p class="text-gray-700 mt-2">Como tratamos dados pessoais no Meu Negócio, com isolamento por empresa e segurança desde o design.</p>
             </div>
-            <div class="flex items-center gap-3 self-start sm:self-auto">
+            <div class="fixed inset-x-0 bottom-0 z-40 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:static sm:p-0 sm:pb-0 sm:self-auto">
                 <button
                     type="button"
-                    class="px-4 py-2 rounded-full border border-orange-200 text-orange-700 font-semibold hover:border-orange-400 hover:text-orange-800 transition dark:border-orange-500/40 dark:text-orange-300 dark:hover:border-orange-400 dark:hover:text-orange-200 cursor-pointer"
+                    class="w-full sm:w-auto cursor-pointer rounded-xl bg-orange-500 px-6 py-3 text-center font-semibold text-white shadow-lg transition-all duration-200 hover:bg-orange-600 hover:shadow-xl active:scale-95 dark:bg-orange-600 dark:hover:bg-orange-500"
                     @click="handleBack"
                 >
                     Voltar
@@ -47,7 +54,7 @@ const handleBack = () => {
             </div>
         </header>
 
-        <main class="w-full min-w-0 max-w-6xl mx-auto px-3 pb-16 lg:px-8 space-y-10 overflow-x-hidden">
+        <main class="w-full min-w-0 max-w-6xl mx-auto px-3 pb-24 sm:pb-8 lg:px-8 space-y-4 overflow-x-clip">
             <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-3 sm:p-4 md:p-12 dark:bg-card dark:border-border dark:shadow-none">
                 <div class="grid md:grid-cols-3 gap-6">
                     <div class="p-4 rounded-xl bg-orange-50 border border-orange-100">
@@ -260,7 +267,7 @@ const handleBack = () => {
                         :href="privacyEmailHref"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="inline-flex items-center px-5 py-3 rounded-xl bg-orange-500 text-white font-semibold shadow transition hover:bg-orange-600"
+                        class="inline-flex cursor-pointer items-center rounded-xl border border-primary bg-transparent px-6 py-3 font-semibold text-primary transition-all duration-200 hover:bg-primary/10 hover:shadow-md active:scale-95"
                     >
                         Enviar e-mail
                     </a>
