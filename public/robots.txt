@@ -1,8 +1,20 @@
 User-agent: *
-Allow: /
+Allow: /$
+Allow: /login
+Allow: /politica-de-privacidade
 Disallow: /admin/
-Disallow: /api/private/
-Disallow: /.env
+Disallow: /dashboard
+Disallow: /painel
+Disallow: /registros
+Disallow: /oportunidades
+Disallow: /personalizar
+Disallow: /minha-conta
+Disallow: /colaboradores
+Disallow: /historico
+Disallow: /setup-empresa
+Disallow: /settings
+Disallow: /api/
 Disallow: /storage/
+Disallow: /auth/
 
 Sitemap: https://meunegocio.cloud/sitemap.xml

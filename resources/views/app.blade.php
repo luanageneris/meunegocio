@@ -30,7 +30,7 @@
             }
         </style>
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        {{-- Title is rendered by Inertia (SSR head or client); every page sets one via <Head>. --}}
 
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
@@ -44,14 +44,40 @@
         <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
 
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <meta name="description" content="Plataforma SaaS de controle financeiro e comissões para pequenas empresas">
+        <meta name="description" content="Meu Negócio: plataforma de controle financeiro e comissões para pequenas empresas. Registre entradas e saídas, calcule comissões por colaborador e acompanhe o lucro diário, mensal e anual.">
+        <link rel="canonical" href="{{ url()->current() }}">
         <meta property="og:type" content="website">
-        <meta property="og:title" content="Meu Negócio - Gestão Financeira">
-        <meta property="og:description" content="Sistema de controle de entradas, saídas e comissões para seu negócio">
-        <meta property="og:url" content="https://meunegocio.cloud">
+        <meta property="og:site_name" content="Meu Negócio">
+        <meta property="og:locale" content="pt_BR">
+        <meta property="og:title" content="Meu Negócio - Gestão Financeira e Comissões">
+        <meta property="og:description" content="Registre entradas e saídas, calcule comissões por colaborador e acompanhe o lucro do seu negócio.">
+        <meta property="og:url" content="{{ url()->current() }}">
         <meta property="og:image" content="{{ url('/favicon-512x512.png') }}">
+        <meta name="twitter:card" content="summary">
+        <meta name="twitter:title" content="Meu Negócio - Gestão Financeira e Comissões">
+        <meta name="twitter:description" content="Registre entradas e saídas, calcule comissões por colaborador e acompanhe o lucro do seu negócio.">
+        <meta name="twitter:image" content="{{ url('/favicon-512x512.png') }}">
         <meta name="robots" content="index,follow">
         <meta name="googlebot" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+
+        @if (request()->routeIs('home'))
+            {{-- '@'.'...' prevents Blade from compiling @context/@type as directives --}}
+            <script type="application/ld+json">{!! json_encode([
+                '@'.'context' => 'https://schema.org',
+                '@'.'type' => 'SoftwareApplication',
+                'name' => 'Meu Negócio',
+                'url' => config('app.url'),
+                'applicationCategory' => 'BusinessApplication',
+                'operatingSystem' => 'Web',
+                'inLanguage' => 'pt-BR',
+                'description' => 'Plataforma de controle financeiro e comissões para pequenas empresas: entradas, saídas, comissões por colaborador e lucro diário, mensal e anual.',
+                'offers' => [
+                    '@'.'type' => 'Offer',
+                    'price' => '0',
+                    'priceCurrency' => 'BRL',
+                ],
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+        @endif
 
         @vite(['resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         @inertiaHead

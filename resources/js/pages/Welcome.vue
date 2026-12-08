@@ -1,111 +1,256 @@
 <script setup lang="ts">
+import AppLogoFull from '@/components/AppLogoFull.vue';
+import AppTooltip from '@/components/AppTooltip.vue';
 import Footer from '@/components/Footer.vue';
+import { useAppearance } from '@/composables/useAppearance';
 import { Head, Link } from '@inertiajs/vue3';
+import { usePreferredDark } from '@vueuse/core';
+import {
+    BarChart3,
+    Check,
+    ListChecks,
+    Moon,
+    Percent,
+    Sparkles,
+    Sun,
+} from 'lucide-vue-next';
+import { computed } from 'vue';
 
 const props = defineProps<{
     canRegister: boolean;
 }>();
+
+const { appearance, updateAppearance } = useAppearance();
+const prefersDark = usePreferredDark();
+const isDarkMode = computed(
+    () =>
+        appearance.value === 'dark' ||
+        (appearance.value === 'system' && prefersDark.value),
+);
+
+function toggleTheme() {
+    updateAppearance(isDarkMode.value ? 'light' : 'dark');
+}
+
+const soapBubbles = [
+    { size: 38, left: 4, delay: 0, duration: 12 },
+    { size: 18, left: 10, delay: 3, duration: 9 },
+    { size: 72, left: 17, delay: 7, duration: 15 },
+    { size: 28, left: 25, delay: 1, duration: 11 },
+    { size: 52, left: 31, delay: 5, duration: 14 },
+    { size: 14, left: 38, delay: 8, duration: 8 },
+    { size: 64, left: 46, delay: 2, duration: 16 },
+    { size: 24, left: 54, delay: 9, duration: 10 },
+    { size: 44, left: 62, delay: 4, duration: 13 },
+    { size: 20, left: 72, delay: 6, duration: 9 },
+    { size: 58, left: 82, delay: 10, duration: 17 },
+    { size: 32, left: 91, delay: 12, duration: 12 },
+];
+
+const featureCards = [
+    {
+        icon: ListChecks,
+        label: 'Registros',
+        text: 'Entradas, saídas e fechamento do dia',
+    },
+    {
+        icon: Percent,
+        label: 'Comissões',
+        text: 'Cálculo por colaborador',
+    },
+    {
+        icon: BarChart3,
+        label: 'Dashboard',
+        text: 'Lucro diário, mensal e anual',
+    },
+];
+
+const benefits = [
+    {
+        title: 'Controle total das finanças',
+        text: 'Registre entradas e saídas com tipos personalizados, observações e fechamento do dia.',
+    },
+    {
+        title: 'Comissões por colaborador',
+        text: 'Calcule e acompanhe as comissões de cada colaborador por período, sem planilhas manuais.',
+    },
+    {
+        title: 'Dashboard com gráficos',
+        text: 'Visualize lucro, entradas, saídas e os dias mais rentáveis do mês em tempo real.',
+    },
+    {
+        title: 'Importação de Excel',
+        text: 'Traga o histórico de entradas e saídas da sua planilha em poucos cliques.',
+    },
+    {
+        title: 'Histórico e segurança',
+        text: 'Alterações auditadas, login com Google e dados isolados por empresa.',
+    },
+];
 </script>
 
 <template>
-    <div class="min-h-screen bg-gradient-to-br from-white via-orange-50 to-orange-100 text-gray-900 dark:bg-brand-dark dark:text-slate-100">
-        <Head title="Meu Negocio - Gestão Financeira e Comissões" />
+    <div
+        class="relative min-h-screen overflow-hidden bg-gradient-to-br from-white via-orange-50 to-orange-100 text-gray-900 dark:bg-brand-dark dark:text-slate-100"
+    >
+        <Head title="Meu Negócio - Gestão Financeira e Comissões" />
 
-        <header class="max-w-6xl mx-auto px-6 py-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div class="flex items-center gap-3">
-                <div class="h-12 w-12 rounded-2xl bg-orange-500 text-white flex items-center justify-center text-2xl font-black shadow-lg">MN</div>
-                <div>
-                    <p class="text-sm uppercase tracking-[0.2em] text-orange-600 dark:text-orange-400">Meu Negocio</p>
-                    <p class="text-lg font-semibold text-gray-800 dark:text-slate-200">Gestão de Negócios e Comissões</p>
-                </div>
-            </div>
+        <AppTooltip
+            content="Alternar entre tema claro e escuro."
+            side="bottom"
+            align="end"
+            touch-label="Sobre o tema claro e escuro"
+            touch-class="fixed top-3 right-14 z-50"
+        >
+            <button
+                type="button"
+                @click="toggleTheme"
+                :aria-label="
+                    isDarkMode ? 'Ativar modo claro' : 'Ativar modo escuro'
+                "
+                class="fixed top-4 right-4 z-50 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white/80 text-gray-600 shadow-sm backdrop-blur transition-colors hover:text-orange-500 dark:border-border dark:bg-card/80 dark:text-muted-foreground dark:hover:text-orange-400"
+            >
+                <Sun v-if="isDarkMode" class="h-4 w-4" />
+                <Moon v-else class="h-4 w-4" />
+            </button>
+        </AppTooltip>
+
+        <div
+            class="pointer-events-none absolute inset-0 overflow-hidden"
+            aria-hidden="true"
+        >
+            <span
+                v-for="(bubble, index) in soapBubbles"
+                :key="index"
+                class="soap-bubble"
+                :style="{
+                    width: `${bubble.size}px`,
+                    height: `${bubble.size}px`,
+                    left: `${bubble.left}%`,
+                    animationDelay: `${bubble.delay}s`,
+                    animationDuration: `${bubble.duration}s`,
+                }"
+            ></span>
+        </div>
+
+        <header
+            class="relative z-10 mx-auto flex max-w-6xl items-center justify-center px-3 py-6 lg:px-8"
+        >
+            <Link
+                href="/login"
+                aria-label="Meu Negócio - acessar a plataforma"
+                class="reveal mx-auto block w-44 max-w-full sm:w-52"
+            >
+                <AppLogoFull />
+            </Link>
         </header>
 
-        <main class="w-full min-w-0 max-w-6xl mx-auto px-6 pb-8 overflow-x-hidden">
-            <section class="grid lg:grid-cols-2 gap-10 items-center">
+        <main
+            class="relative z-10 mx-auto w-full max-w-6xl min-w-0 overflow-x-hidden px-3 pb-8 lg:px-8"
+        >
+            <section class="grid items-center gap-10 lg:grid-cols-2">
                 <div class="space-y-6">
-                    <h1 class="text-4xl sm:text-5xl font-black text-gray-900 leading-tight dark:text-slate-50">
+                    <h1
+                        class="reveal text-2xl leading-tight font-bold text-gray-800 sm:text-3xl dark:text-slate-50"
+                        style="animation-delay: 80ms"
+                    >
                         Gestão Financeira e de Comissões para o seu Negócio
                     </h1>
-                    <p class="text-lg text-gray-700 leading-relaxed dark:text-slate-300">
-                        Registre entradas, saídas, calcule comissões por colaborador, visualize lucro diário, mensal e anual. Com organização e segurança.
+                    <p
+                        class="reveal leading-relaxed text-gray-600 dark:text-slate-300"
+                        style="animation-delay: 160ms"
+                    >
+                        Registre entradas e saídas, calcule comissões por
+                        colaborador, acompanhe o lucro no dashboard e importe
+                        seus dados do Excel. Tudo em um só lugar, com seus dados
+                        isolados e seguros por empresa.
                     </p>
-                    <div class="flex flex-wrap gap-3">
+                    <div
+                        class="reveal flex flex-wrap gap-3"
+                        style="animation-delay: 240ms"
+                    >
                         <Link
                             href="/login"
-                            class="px-6 py-3 rounded-xl bg-orange-500 text-white font-semibold shadow-lg hover:bg-orange-600 transition dark:bg-orange-600 dark:hover:bg-orange-500"
+                            class="hidden cursor-pointer rounded-xl bg-orange-500 px-6 py-3 font-semibold text-white shadow-lg transition-all duration-200 hover:scale-105 hover:bg-orange-600 hover:shadow-xl active:scale-95 sm:inline-block dark:bg-orange-600 dark:hover:bg-orange-500"
                         >
-                            Acessar plataforma
+                            Começar agora
                         </Link>
                         <Link
                             v-if="props.canRegister"
                             href="/registre-se"
-                            class="px-6 py-3 rounded-xl bg-white text-orange-700 font-semibold border border-orange-200 hover:border-orange-400 transition dark:bg-slate-900 dark:text-orange-300 dark:border-slate-700 dark:hover:border-orange-500"
+                            class="cursor-pointer rounded-xl border border-orange-200/60 bg-white px-6 py-3 font-semibold text-orange-700 transition-all duration-200 hover:scale-105 hover:border-orange-400 hover:shadow-md active:scale-95 dark:border-slate-700/50 dark:bg-slate-900 dark:text-orange-300 dark:hover:border-orange-500"
                         >
-                            Criar primeira conta
+                            Criar minha conta
                         </Link>
                     </div>
-                    <div class="grid sm:grid-cols-3 gap-4 pt-4">
-                        <div class="p-4 bg-white rounded-xl shadow-sm border border-orange-100 dark:bg-slate-900/80 dark:border-slate-700">
-                            <p class="text-sm text-orange-600 font-semibold flex items-center gap-2 dark:text-orange-400">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-6m4 6V7m4 10v-3M5 20h14a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v14a1 1 0 001 1z" />
-                                </svg>
-                                Registros
+                    <div class="grid gap-4 pt-4 sm:grid-cols-3">
+                        <div
+                            v-for="(card, index) in featureCards"
+                            :key="card.label"
+                            class="reveal rounded-xl border border-orange-100/60 bg-white p-3 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md sm:p-4 dark:border-slate-700/50 dark:bg-slate-900/80"
+                            :style="{ animationDelay: `${320 + index * 90}ms` }"
+                        >
+                            <p
+                                class="flex items-center gap-2 text-sm font-semibold text-orange-600 dark:text-orange-400"
+                            >
+                                <component
+                                    :is="card.icon"
+                                    class="h-4 w-4"
+                                    aria-hidden="true"
+                                />
+                                {{ card.label }}
                             </p>
-                            <p class="text-base font-bold text-gray-900 dark:text-slate-100">Entradas e saídas</p>
-                        </div>
-                        <div class="p-4 bg-white rounded-xl shadow-sm border border-orange-100 dark:bg-slate-900/80 dark:border-slate-700">
-                            <p class="text-sm text-orange-600 font-semibold flex items-center gap-2 dark:text-orange-400">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V6m0 10v2m8-6a8 8 0 11-16 0 8 8 0 0116 0z" />
-                                </svg>
-                                Comissões
+                            <p
+                                class="text-sm font-semibold text-gray-800 dark:text-slate-100"
+                            >
+                                {{ card.text }}
                             </p>
-                            <p class="text-base font-bold text-gray-900 dark:text-slate-100">Cálculo por colaborador</p>
-                        </div>
-                        <div class="p-4 bg-white rounded-xl shadow-sm border border-orange-100 dark:bg-slate-900/80 dark:border-slate-700">
-                            <p class="text-sm text-orange-600 font-semibold flex items-center gap-2 dark:text-orange-400">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16l4-4 3 3 5-6M5 20h14" />
-                                </svg>
-                                Lucro
-                            </p>
-                            <p class="text-base font-bold text-gray-900 dark:text-slate-100">Diário, mensal, anual</p>
                         </div>
                     </div>
                 </div>
-                <div class="relative">
-                    <div class="absolute -inset-6 bg-gradient-to-br from-orange-200/60 via-white to-white rounded-3xl blur-3xl dark:from-orange-600/20 dark:via-slate-800 dark:to-slate-900"></div>
-                    <div class="relative bg-white border border-orange-100 rounded-3xl shadow-xl p-6 space-b-4 dark:bg-slate-900 dark:border-slate-700">
-                        <div class="pb-4 border-b border-orange-100 dark:border-slate-700">
-                            <p class="text-sm font-semibold text-orange-700 flex items-center gap-2 dark:text-orange-400">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l1.9 4.9L19 10l-5.1 2.1L12 17l-1.9-4.9L5 10l5.1-2.1L12 3z" />
-                                </svg>
+                <div class="reveal relative" style="animation-delay: 280ms">
+                    <div
+                        class="absolute -inset-6 rounded-3xl bg-gradient-to-br from-orange-200/60 via-white to-white blur-3xl dark:from-orange-600/20 dark:via-slate-800 dark:to-slate-900"
+                    ></div>
+                    <div
+                        class="relative rounded-3xl border border-orange-100/60 bg-white p-3 shadow-xl sm:p-4 md:p-6 dark:border-slate-700/50 dark:bg-slate-900"
+                    >
+                        <div
+                            class="border-b border-orange-100/60 pb-4 dark:border-slate-700/50"
+                        >
+                            <p
+                                class="flex items-center gap-2 text-sm font-semibold text-orange-700 dark:text-orange-400"
+                            >
+                                <Sparkles class="h-4 w-4" aria-hidden="true" />
                                 O que você consegue
                             </p>
                         </div>
-                        <ul class="space-y-3 text-gray-800 dark:text-slate-200">
-                            <li class="flex items-start gap-3">
-                                <span class="text-orange-500 font-bold mt-1 dark:text-orange-400">✓</span>
+                        <ul
+                            class="space-y-3 pt-4 text-gray-800 dark:text-slate-200"
+                        >
+                            <li
+                                v-for="(benefit, index) in benefits"
+                                :key="benefit.title"
+                                class="reveal flex items-start gap-3"
+                                :style="{
+                                    animationDelay: `${420 + index * 100}ms`,
+                                }"
+                            >
+                                <Check
+                                    class="mt-1 h-4 w-4 shrink-0 text-orange-500 dark:text-orange-400"
+                                    aria-hidden="true"
+                                />
                                 <div>
-                                    <p class="font-semibold dark:text-slate-100">Controle total de finanças</p>
-                                    <p class="text-sm text-gray-600 dark:text-slate-400">Registre cada entrada e saída com categoria e observações</p>
-                                </div>
-                            </li>
-                            <li class="flex items-start gap-3">
-                                <span class="text-orange-500 font-bold mt-1 dark:text-orange-400">✓</span>
-                                <div>
-                                    <p class="font-semibold dark:text-slate-100">Gestão de comissões</p>
-                                    <p class="text-sm text-gray-600 dark:text-slate-400">Calcule e acompanhe comissões por colaborador e período</p>
-                                </div>
-                            </li>
-                            <li class="flex items-start gap-3">
-                                <span class="text-orange-500 font-bold mt-1 dark:text-orange-400">✓</span>
-                                <div>
-                                    <p class="font-semibold dark:text-slate-100">Relatórios e gráficos</p>
-                                    <p class="text-sm text-gray-600 dark:text-slate-400">Visualize lucro, comissões e desempenho em tempo real</p>
+                                    <p
+                                        class="font-semibold dark:text-slate-100"
+                                    >
+                                        {{ benefit.title }}
+                                    </p>
+                                    <p
+                                        class="text-sm text-gray-600 dark:text-slate-400"
+                                    >
+                                        {{ benefit.text }}
+                                    </p>
                                 </div>
                             </li>
                         </ul>
@@ -113,7 +258,113 @@ const props = defineProps<{
                 </div>
             </section>
         </main>
+
+        <div
+            class="fixed inset-x-0 bottom-0 z-40 border-t border-orange-100/60 bg-white/85 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur sm:hidden dark:border-slate-700/50 dark:bg-slate-900/85"
+        >
+            <Link
+                href="/login"
+                class="block w-full cursor-pointer rounded-xl bg-orange-500 px-6 py-3 text-center font-semibold text-white shadow-lg transition-all duration-200 hover:bg-orange-600 hover:shadow-xl active:scale-95 dark:bg-orange-600 dark:hover:bg-orange-500"
+            >
+                Começar agora
+            </Link>
+        </div>
     </div>
-    <Footer />
+    <div class="pb-24 sm:pb-0">
+        <Footer />
+    </div>
 </template>
 
+<style scoped>
+.reveal {
+    animation: fade-up 0.7s ease-out both;
+}
+
+@keyframes fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.soap-bubble {
+    position: absolute;
+    bottom: -96px;
+    z-index: 1;
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    border-radius: 9999px;
+    background:
+        radial-gradient(
+            circle at 32% 28%,
+            rgba(255, 255, 255, 0.78) 0 5%,
+            rgba(255, 255, 255, 0.12) 18%,
+            transparent 46%
+        ),
+        radial-gradient(
+            circle at 68% 70%,
+            rgba(255, 255, 255, 0.08),
+            transparent 58%
+        );
+    box-shadow:
+        inset -5px -7px 12px rgba(255, 255, 255, 0.12),
+        0 8px 18px rgba(255, 255, 255, 0.08);
+    opacity: 0;
+    animation: bubble-rise 12s ease-in-out infinite;
+}
+
+:global(html:not(.dark) .soap-bubble) {
+    border-color: rgba(234, 88, 12, 0.36);
+    background:
+        radial-gradient(
+            circle at 32% 28%,
+            rgba(251, 146, 60, 0.48) 0 5%,
+            rgba(251, 146, 60, 0.15) 18%,
+            transparent 46%
+        ),
+        radial-gradient(
+            circle at 68% 70%,
+            rgba(234, 88, 12, 0.12),
+            transparent 58%
+        );
+    box-shadow:
+        inset -5px -7px 12px rgba(234, 88, 12, 0.12),
+        0 8px 18px rgba(234, 88, 12, 0.08);
+}
+
+@keyframes bubble-rise {
+    0% {
+        transform: translate3d(0, 0, 0) scale(0.65);
+        opacity: 0;
+    }
+    10% {
+        opacity: 0.55;
+    }
+    35% {
+        transform: translate3d(28px, -32vh, 0) scale(0.82);
+    }
+    68% {
+        transform: translate3d(-22px, -68vh, 0) scale(1);
+        opacity: 0.42;
+    }
+    100% {
+        transform: translate3d(18px, -105vh, 0) scale(1.12);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reveal {
+        animation: none;
+    }
+
+    .soap-bubble {
+        animation: none;
+        opacity: 0.18;
+        bottom: 12%;
+    }
+}
+</style>

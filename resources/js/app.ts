@@ -4,16 +4,23 @@ import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import type { DefineComponent } from 'vue';
 import { createApp, h } from 'vue';
+import { Toaster } from 'vue-sonner';
 import { initializeTheme } from './composables/useAppearance';
 import { useAuth } from './composables/useAuth';
-import { Toaster } from 'vue-sonner';
-import { isPublicAuthPage } from './utils/authPages';
 import {
     startIdleSessionTimeout,
     stopIdleSessionTimeout,
 } from './composables/useIdleSessionTimeout';
+import { isPublicAuthPage } from './utils/authPages';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+
+// Accent-insensitive comparison to avoid duplicated app-name suffixes in titles
+const normalizeTitle = (value: string) =>
+    value
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
 
 // Inicializar autenticação e interceptadores
 const auth = useAuth();
@@ -104,33 +111,38 @@ const isPublicPage = () => {
 // Função para renderizar a aplicação
 const renderApp = () => {
     createInertiaApp({
-        title: (title) => (title ? `${title} - ${appName}` : appName),
+        title: (title) => {
+            if (!title) return appName;
+            // Avoid duplicated suffix when the page title already contains the app name
+            return normalizeTitle(title).includes(normalizeTitle(appName))
+                ? title
+                : `${title} - ${appName}`;
+        },
         resolve: (name) =>
             resolvePageComponent(
                 `./pages/${name}.vue`,
                 import.meta.glob<DefineComponent>('./pages/**/*.vue'),
             ),
         setup({ el, App, props, plugin }) {
-            const app = createApp({ 
-                render: () => h('div', [
-                    h(Toaster, { 
-                        position: 'top-right',
-                        expand: true,
-                        richColors: true,
-                        closeButton: true,
-                        toastOptions: {
-                            style: {
-                                background: 'transparent',
+            const app = createApp({
+                render: () =>
+                    h('div', [
+                        h(Toaster, {
+                            position: 'top-right',
+                            expand: true,
+                            richColors: true,
+                            closeButton: true,
+                            toastOptions: {
+                                style: {
+                                    background: 'transparent',
+                                },
                             },
-                        },
-                    }),
-                    h(App, props)
-                ])
+                        }),
+                        h(App, props),
+                    ]),
             });
-            
-            app.use(plugin)
-                .component('Toaster', Toaster)
-                .mount(el);
+
+            app.use(plugin).component('Toaster', Toaster).mount(el);
         },
         progress: {
             color: '#4B5563',

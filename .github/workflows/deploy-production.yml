@@ -46,6 +46,11 @@ jobs:
           npm ci
           npm run build
 
+      - name: Build SSR bundle
+        run: |
+          npx vite build --ssr
+          test -f bootstrap/ssr/ssr.js
+
       - name: Validate built manifest on runner
         run: |
           test -f dist/manifest.json
@@ -194,6 +199,72 @@ jobs:
             rm -rf "$APP_DIR/public/build_prev"
             if [ -d "$APP_DIR/public/build" ]; then mv "$APP_DIR/public/build" "$APP_DIR/public/build_prev"; fi
             mv "$APP_DIR/public/build_tmp" "$APP_DIR/public/build"
+
+      - name: Upload SSR bundle to temporary directory
+        if: ${{ steps.deploy_script.outcome == 'success' }}
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USER }}
+          key: ${{ secrets.PROD_SSH_KEY }}
+          port: ${{ secrets.PROD_PORT }}
+          source: bootstrap/ssr/*
+          target: ${{ secrets.PROD_APP_DIR }}/bootstrap/ssr_tmp
+          strip_components: 2
+
+      - name: Promote SSR bundle and restart SSR server
+        if: ${{ steps.deploy_script.outcome == 'success' }}
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USER }}
+          key: ${{ secrets.PROD_SSH_KEY }}
+          port: ${{ secrets.PROD_PORT }}
+          script_stop: true
+          script: |
+            APP_DIR="${{ secrets.PROD_APP_DIR }}"
+            cd "$APP_DIR"
+
+            if [ -f bootstrap/ssr_tmp/ssr.js ]; then
+              rm -rf bootstrap/ssr_prev
+              if [ -d bootstrap/ssr ]; then mv bootstrap/ssr bootstrap/ssr_prev; fi
+              mv bootstrap/ssr_tmp bootstrap/ssr
+            fi
+
+            if ! command -v node >/dev/null 2>&1; then
+              echo "AVISO: node indisponivel no servidor; SSR nao sera iniciado (app continua com renderizacao no cliente)."
+              exit 0
+            fi
+
+            if [ ! -f bootstrap/ssr/ssr.js ]; then
+              echo "AVISO: bundle SSR ausente; SSR nao sera iniciado."
+              exit 0
+            fi
+
+            php artisan inertia:stop-ssr >/dev/null 2>&1 || true
+            sleep 2
+            fuser -k 13714/tcp >/dev/null 2>&1 || true
+            sleep 1
+            nohup php artisan inertia:start-ssr >> storage/logs/inertia-ssr.log 2>&1 < /dev/null &
+            sleep 5
+
+            if curl -sf http://127.0.0.1:13714/health >/dev/null 2>&1; then
+              echo "SSR iniciado com sucesso."
+            else
+              echo "AVISO: SSR nao respondeu ao health check; app segue com renderizacao no cliente."
+            fi
+
+            # Watchdog: reinicia o SSR automaticamente se o processo morrer
+            if command -v crontab >/dev/null 2>&1; then
+              PHP_BIN="$(command -v php || printf 'php')"
+              SSR_CRON="*/5 * * * * cd $APP_DIR && curl -sf http://127.0.0.1:13714/health >/dev/null 2>&1 || (nohup $PHP_BIN artisan inertia:start-ssr >> storage/logs/inertia-ssr.log 2>&1 < /dev/null &)"
+              CURRENT_CRON="$(crontab -l 2>/dev/null || true)"
+              if { echo "$CURRENT_CRON" | grep -v "inertia:start-ssr" | grep -v '^$' || true; echo "$SSR_CRON"; } | crontab - 2>/dev/null; then
+                echo "Watchdog do SSR configurado no cron."
+              else
+                echo "AVISO: nao foi possivel configurar o watchdog do SSR no cron."
+              fi
+            fi
 
       - name: Verify manifest exists on server
         if: ${{ always() }}

@@ -30,7 +30,7 @@ const handleBack = () => {
     <div class="min-h-screen bg-gradient-to-br from-amber-50 via-white to-orange-100 text-gray-900 dark:bg-brand-dark dark:text-foreground">
         <Head title="Política de Privacidade - MEU NEGÓCIO" />
 
-        <header class="max-w-6xl mx-auto px-6 pt-10 pb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <header class="max-w-6xl mx-auto px-3 pt-10 pb-6 lg:px-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <p class="text-sm font-semibold text-orange-600">Privacidade e proteção de dados</p>
                 <h1 class="text-3xl sm:text-4xl font-black leading-tight text-gray-900">Política de Privacidade</h1>
@@ -47,8 +47,8 @@ const handleBack = () => {
             </div>
         </header>
 
-        <main class="w-full min-w-0 max-w-6xl mx-auto px-6 pb-16 space-y-10 overflow-x-hidden">
-            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-6 sm:p-8 dark:bg-card dark:border-border dark:shadow-none">
+        <main class="w-full min-w-0 max-w-6xl mx-auto px-3 pb-16 lg:px-8 space-y-10 overflow-x-hidden">
+            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-3 sm:p-4 md:p-12 dark:bg-card dark:border-border dark:shadow-none">
                 <div class="grid md:grid-cols-3 gap-6">
                     <div class="p-4 rounded-xl bg-orange-50 border border-orange-100">
                         <p class="text-sm text-orange-700 font-semibold">Controladora</p>
@@ -68,7 +68,7 @@ const handleBack = () => {
                 </div>
             </section>
 
-            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-6 sm:p-8 space-y-4 dark:bg-card dark:border-border dark:shadow-none">
+            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-3 sm:p-4 md:p-12 space-y-4 dark:bg-card dark:border-border dark:shadow-none">
                 <div class="flex items-center gap-3">
                     <div class="h-10 w-10 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-bold">1</div>
                     <div>
@@ -100,7 +100,7 @@ const handleBack = () => {
                 </div>
             </section>
 
-            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6 dark:bg-card dark:border-border dark:shadow-none">
+            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-3 sm:p-4 md:p-12 space-y-6 dark:bg-card dark:border-border dark:shadow-none">
                 <div class="flex items-center gap-3">
                     <div class="h-10 w-10 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-bold">2</div>
                     <div>
@@ -132,7 +132,7 @@ const handleBack = () => {
                 </div>
             </section>
 
-            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6 dark:bg-card dark:border-border dark:shadow-none">
+            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-3 sm:p-4 md:p-12 space-y-6 dark:bg-card dark:border-border dark:shadow-none">
                 <div class="flex items-center gap-3">
                     <div class="h-10 w-10 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-bold">3</div>
                     <div>
@@ -156,7 +156,7 @@ const handleBack = () => {
                 </div>
             </section>
 
-            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6 dark:bg-card dark:border-border dark:shadow-none">
+            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-3 sm:p-4 md:p-12 space-y-6 dark:bg-card dark:border-border dark:shadow-none">
                 <div class="flex items-center gap-3">
                     <div class="h-10 w-10 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-bold">4</div>
                     <div>
@@ -184,7 +184,7 @@ const handleBack = () => {
                 </div>
             </section>
 
-            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6 dark:bg-card dark:border-border dark:shadow-none">
+            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-3 sm:p-4 md:p-12 space-y-6 dark:bg-card dark:border-border dark:shadow-none">
                 <div class="flex items-center gap-3">
                     <div class="h-10 w-10 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-bold">5</div>
                     <div>
@@ -208,7 +208,7 @@ const handleBack = () => {
                 </div>
             </section>
 
-            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6 dark:bg-card dark:border-border dark:shadow-none">
+            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-3 sm:p-4 md:p-12 space-y-6 dark:bg-card dark:border-border dark:shadow-none">
                 <div class="flex items-center gap-3">
                     <div class="h-10 w-10 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-bold">6</div>
                     <div>
@@ -232,7 +232,7 @@ const handleBack = () => {
                 </div>
             </section>
 
-            <section id="cookies" class="scroll-mt-6 bg-white border border-orange-100 rounded-2xl shadow-sm p-6 sm:p-8 space-y-4 dark:bg-card dark:border-border dark:shadow-none">
+            <section id="cookies" class="scroll-mt-6 bg-white border border-orange-100 rounded-2xl shadow-sm p-3 sm:p-4 md:p-12 space-y-4 dark:bg-card dark:border-border dark:shadow-none">
                 <div class="flex items-center gap-3">
                     <div class="h-10 w-10 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-bold">7</div>
                     <div>
@@ -247,7 +247,7 @@ const handleBack = () => {
                 <p class="text-gray-700 dark:text-muted-foreground">Você pode excluir cookies e dados locais nas configurações do navegador. Isso pode encerrar sua sessão e redefinir suas preferências; bloquear cookies de sessão pode impedir o login.</p>
             </section>
 
-            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-6 sm:p-8 space-y-4 dark:bg-card dark:border-border dark:shadow-none">
+            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-3 sm:p-4 md:p-12 space-y-4 dark:bg-card dark:border-border dark:shadow-none">
                 <div class="flex items-center gap-3">
                     <div class="h-10 w-10 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-bold">8</div>
                     <div>
