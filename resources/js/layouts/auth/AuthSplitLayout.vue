@@ -44,6 +44,8 @@ function toggleTheme() {
             content="Alternar entre tema claro e escuro."
             side="bottom"
             align="end"
+            touch-label="Sobre o tema claro e escuro"
+            touch-class="fixed top-3 right-14 z-50"
         >
             <button
                 type="button"

@@ -515,12 +515,13 @@ onBeforeUnmount(() => {
                 </label>
                 <AppTooltip
                     content="Lembra o acesso por até 15 minutos sem atividade. Use apenas em dispositivos pessoais."
+                    clickable
                 >
                     <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        class="size-7 rounded-full text-muted-foreground"
+                        class="size-11 rounded-full text-muted-foreground"
                         aria-label="Sobre manter conectado"
                     >
                         <CircleHelp class="size-4" aria-hidden="true" />
@@ -543,9 +544,11 @@ onBeforeUnmount(() => {
             </AuthPrimaryButton>
         </form>
 
-        <div class="mt-3 space-y-2 md:mt-4 md:space-y-4">
+        <div class="mt-3 flex flex-col md:mt-4">
             <AppTooltip
                 content="Oculta os valores financeiros na tela e lembra sua preferência."
+                touch-label="Sobre o modo privacidade"
+                touch-class="self-end"
             >
                 <button
                     type="button"
@@ -592,6 +595,7 @@ onBeforeUnmount(() => {
         <template #footer>
             <AppTooltip
                 content="Receba um link por e-mail para redefinir sua senha."
+                touch-label="Sobre recuperar acesso"
             >
                 <Link
                     href="/forgot-password"
