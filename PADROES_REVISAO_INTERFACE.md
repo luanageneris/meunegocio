@@ -15,7 +15,7 @@ Este documento reúne os padrões definidos nas revisões de **Controle de Acess
 - Cards dentro de uma seção devem manter fundo coerente com a seção e bordas discretas: cinza claro no tema claro e menos contrastante no tema escuro. Indique o hover sem prejudicar a leitura.
 - Use os tokens e variantes de tema já existentes. Verifique a aparência real em ambos os modos: algumas regras globais em `resources/css/app.css` têm precedência sobre utilitários do Tailwind.
 - Botões primários e secundários devem indicar hover e clique, e mostrar cursor de mão quando disponíveis. Estados desabilitados devem ser identificáveis.
-- Agrupe ações relacionadas; em Registros de Acesso, o tooltip precede os botões Atualizar e Exportar, que permanecem lado a lado.
+- Agrupe ações relacionadas; em Registros de Acesso, Atualizar e Exportar permanecem lado a lado, com o tooltip antes no desktop e depois no mobile.
 - No menu desktop, diferencie a página selecionada da opção em carregamento. Mantenha a saída no cabeçalho, sem duplicá-la no menu desktop.
 
 ## Carregamento, filtros e erros

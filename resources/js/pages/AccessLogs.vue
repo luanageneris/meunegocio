@@ -62,7 +62,7 @@ const monthOptions = [
 const yearOptions = computed(() => {
     const center = selectedYear.value || new Date().getFullYear();
     return [
-        { value: 0, label: 'Todos os anos' },
+        { value: 0, label: 'Todos' },
         ...Array.from({ length: 5 }, (_, index) => center - 2 + index)
             .filter((year) => year >= 2000 && year <= 2100)
             .map((year) => ({ value: year, label: String(year) })),
@@ -313,12 +313,14 @@ onUnmounted(() => loadController.abort());
                                 <h2 class="text-xl font-semibold text-gray-900 dark:text-slate-100">Histórico de acessos</h2>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
-                                <AppTooltip :content="securityAlertMessage" side="bottom" clickable>
-                                    <button type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-amber-50 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Informações sobre alertas de segurança">
-                                        <CircleHelp class="h-4 w-4" aria-hidden="true" />
-                                    </button>
-                                </AppTooltip>
-                                <div class="flex items-center gap-2">
+                                <div class="order-2 sm:order-1">
+                                    <AppTooltip :content="securityAlertMessage" side="bottom" clickable>
+                                        <button type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-amber-50 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Informações sobre alertas de segurança">
+                                            <CircleHelp class="h-4 w-4" aria-hidden="true" />
+                                        </button>
+                                    </AppTooltip>
+                                </div>
+                                <div class="order-1 flex items-center gap-2 sm:order-2">
                                     <button
                                         type="button"
                                         :disabled="isLoading"
@@ -346,11 +348,6 @@ onUnmounted(() => loadController.abort());
                         </div>
 
                         <div class="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar histórico por status">
-                            <AppTooltip content="Filtro rápido" side="bottom" align="start" clickable>
-                                <button type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-amber-50 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Filtro rápido">
-                                    <CircleHelp class="h-4 w-4" aria-hidden="true" />
-                                </button>
-                            </AppTooltip>
                             <button
                                 v-for="filter in [{ value: 'all', label: 'Todos' }, { value: 'failed', label: 'Falha' }] as const"
                                 :key="filter.value"
@@ -365,25 +362,31 @@ onUnmounted(() => loadController.abort());
                                 ]"
                                 @click="setStatusFilter(filter.value)"
                             >{{ filter.label }}</button>
-                            <AppSelect
-                                v-model="selectedMonth"
-                                label="Mês"
-                                searchable
-                                :disabled="isLoading"
-                                :options="monthOptions"
-                                class="w-40 text-sm disabled:opacity-60"
-                                @update:model-value="changePeriod"
-                            />
-                            <AppSelect
-                                v-model="selectedYear"
-                                label="Ano"
-                                searchable
-                                :disabled="isLoading"
-                                :options="yearOptions"
-                                :create-input-option="createYearOption"
-                                class="w-36 text-sm disabled:opacity-60"
-                                @update:model-value="changePeriod"
-                            />
+                            <div class="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto">
+                                <div class="col-span-2 min-w-0 sm:w-40">
+                                    <AppSelect
+                                        v-model="selectedMonth"
+                                        label="Mês"
+                                        searchable
+                                        :disabled="isLoading"
+                                        :options="monthOptions"
+                                        class="w-full text-sm disabled:opacity-60"
+                                        @update:model-value="changePeriod"
+                                    />
+                                </div>
+                                <div class="access-log-year min-w-0 sm:w-36">
+                                    <AppSelect
+                                        v-model="selectedYear"
+                                        label="Ano"
+                                        searchable
+                                        :disabled="isLoading"
+                                        :options="yearOptions"
+                                        :create-input-option="createYearOption"
+                                        class="w-full text-sm disabled:opacity-60"
+                                        @update:model-value="changePeriod"
+                                    />
+                                </div>
+                            </div>
                         </div>
 
                         <p v-if="exportError" class="mb-4 text-sm text-red-700 dark:text-red-300" role="alert">{{ exportError }}</p>
@@ -523,3 +526,16 @@ onUnmounted(() => loadController.abort());
         </div>
     </div>
 </template>
+
+<style scoped>
+@media (max-width: 639px) {
+    .access-log-year :deep(.app-select-control) {
+        padding-left: 0.375rem;
+        padding-right: 1.5rem;
+    }
+
+    .access-log-year :deep(svg) {
+        right: 0.25rem;
+    }
+}
+</style>
