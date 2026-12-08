@@ -31,7 +31,7 @@ const touchOpen = ref(false);
             <TooltipContent
                 :side="side"
                 :align="align"
-                class="max-w-[min(16rem,calc(100vw-2rem))] text-xs leading-relaxed"
+                class="max-w-[min(16rem,calc(100vw-2rem))] break-words text-xs leading-relaxed"
             >
                 {{ content }}
             </TooltipContent>
@@ -57,7 +57,7 @@ const touchOpen = ref(false);
             <TooltipContent
                 :side="side"
                 :align="align"
-                class="max-w-[min(16rem,calc(100vw-2rem))] text-xs leading-relaxed"
+                class="max-w-[min(16rem,calc(100vw-2rem))] break-words text-xs leading-relaxed"
             >
                 {{ content }}
             </TooltipContent>

@@ -9,6 +9,8 @@ import { fetchWithCsrf } from '@/utils/csrf';
 import AuthInput from '@/components/AuthInput.vue';
 import AuthPrimaryButton from '@/components/AuthPrimaryButton.vue';
 import AppTooltip from '@/components/AppTooltip.vue';
+import AppInlineNotice from '@/components/AppInlineNotice.vue';
+import AdminUserActions from '@/components/AdminUserActions.vue';
 import Sidebar from '@/components/Sidebar.vue';
 import FixedPageHeaderTitle from '@/components/FixedPageHeaderTitle.vue';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -44,11 +46,13 @@ const editForm = ref({ name: '', email: '' });
 const usersSection = ref<HTMLElement | null>(null);
 const showPassword = ref(false);
 const showCreateForm = ref(false);
+const welcomeEmailWarning = ref('');
 const form = ref({
     name: '',
     email: '',
     password: '',
     role: 'owner',
+    sendWelcomeEmail: false,
 });
 
 const masterEmail = 'admin@meunegocio.cloud';
@@ -59,7 +63,7 @@ const isFormValid = computed(() => {
 });
 
 const resetCreateForm = () => {
-    form.value = { name: '', email: '', password: '', role: 'owner' };
+    form.value = { name: '', email: '', password: '', role: 'owner', sendWelcomeEmail: false };
     showPassword.value = false;
 };
 
@@ -205,6 +209,7 @@ const createUser = async () => {
     }
 
     isSubmitting.value = true;
+    const welcomeEmailRequested = form.value.sendWelcomeEmail;
 
     try {
         const response = await fetchWithCsrf('/api/admin/users', {
@@ -219,6 +224,7 @@ const createUser = async () => {
                 email: form.value.email.trim(),
                 password: form.value.password,
                 role: form.value.role,
+                send_welcome_email: welcomeEmailRequested,
             }),
         });
 
@@ -229,7 +235,14 @@ const createUser = async () => {
         }
 
         resetCreateForm();
-        toast.success('Acesso criado com sucesso');
+        welcomeEmailWarning.value = '';
+        if (welcomeEmailRequested && payload.welcome_email !== 'sent') {
+            welcomeEmailWarning.value = 'O acesso foi criado, mas não foi possível confirmar o envio do e-mail de boas-vindas. Não crie o acesso novamente. A pessoa pode usar a opção “Esqueci minha senha” na tela de login.';
+        } else {
+            toast.success('Acesso criado com sucesso', welcomeEmailRequested
+                ? { description: 'E-mail de boas-vindas enviado.' }
+                : undefined);
+        }
         await fetchUsers();
     } catch (error: any) {
         toast.error('Erro ao criar acesso', {
@@ -418,6 +431,15 @@ onUnmounted(() => loadController.abort());
                             <h2 class="text-base sm:text-lg font-semibold text-gray-900 dark:text-foreground">Formulário de criação de acesso</h2>
                         </div>
 
+                        <AppInlineNotice
+                            v-if="welcomeEmailWarning"
+                            class="mt-4"
+                            variant="warning"
+                            title="Acesso criado; e-mail não confirmado"
+                            :message="welcomeEmailWarning"
+                            @dismiss="welcomeEmailWarning = ''"
+                        />
+
                         <div
                             class="create-disclosure"
                             :class="{ 'is-expanded': !showCreateForm }"
@@ -484,6 +506,11 @@ onUnmounted(() => loadController.abort());
                                         </div>
                                     </div>
 
+                                    <label class="flex cursor-pointer items-start gap-2 text-sm text-gray-700 lg:col-span-10 dark:text-foreground">
+                                        <input v-model="form.sendWelcomeEmail" type="checkbox" :disabled="isSubmitting" class="mt-0.5 rounded border-gray-300 text-amber-500 focus:ring-amber-400 dark:border-slate-600 dark:bg-slate-900 dark:checked:bg-amber-500" />
+                                        <span>Enviar e-mail de boas-vindas com link para definir a senha</span>
+                                    </label>
+
                                     <div class="flex items-end gap-2 pt-2 lg:col-span-3 lg:pt-0 2xl:pt-2">
                                         <button
                                             type="button"
@@ -498,7 +525,7 @@ onUnmounted(() => loadController.abort());
                                             :disabled="isSubmitting || !isFormValid"
                                             @click="createUser"
                                         >
-                                            {{ isSubmitting ? 'Criando...' : 'Criar' }}
+                                            {{ isSubmitting ? (form.sendWelcomeEmail ? 'Criando e enviando...' : 'Criando...') : 'Criar' }}
                                         </AuthPrimaryButton>
                                     </div>
                                 </div>
@@ -572,7 +599,11 @@ onUnmounted(() => loadController.abort());
                         <div v-else class="mt-6 space-y-4">
                             <!-- Desktop: Table -->
                             <div class="hidden 2xl:block overflow-x-auto rounded-xl border border-amber-100 dark:border-border">
-                                <table class="min-w-full divide-y divide-amber-100 dark:divide-border text-left text-sm">
+                                <table class="w-full table-fixed divide-y divide-amber-100 dark:divide-border text-left text-sm">
+                                    <colgroup>
+                                        <col span="4">
+                                        <col style="width: 232px">
+                                    </colgroup>
                                     <thead class="bg-amber-50 dark:bg-muted">
                                         <tr>
                                             <th class="px-4 py-3 font-semibold text-gray-800 dark:text-slate-200">Nome</th>
@@ -585,16 +616,21 @@ onUnmounted(() => loadController.abort());
                                     <tbody class="divide-y divide-amber-100 dark:divide-border bg-white dark:bg-card">
                                         <tr v-for="user in users" :key="user.id" class="align-top" @keydown.esc="handleEditEscape($event, user.id)">
                                             <td class="px-4 py-3 font-medium text-gray-800 dark:text-slate-100">
-                                                <AuthInput
-                                                    v-if="editingUserId === user.id"
-                                                    v-model="editForm.name"
-                                                    data-edit-name
-                                                    aria-label="Nome"
-                                                    :disabled="isSavingEdit"
-                                                    @keydown.enter.prevent="saveUser"
-                                                />
-                                                <span v-else>{{ user.name }}</span>
-                                                <span v-if="user.is_master_admin" class="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] uppercase text-emerald-700">Master</span>
+                                                <div class="flex min-w-0 items-center gap-2">
+                                                    <AuthInput
+                                                        v-if="editingUserId === user.id"
+                                                        v-model="editForm.name"
+                                                        data-edit-name
+                                                        aria-label="Nome"
+                                                        class="min-w-0 flex-1"
+                                                        :disabled="isSavingEdit"
+                                                        @keydown.enter.prevent="saveUser"
+                                                    />
+                                                    <AppTooltip v-else :content="user.name" side="top">
+                                                        <span class="min-w-0 flex-1 truncate" tabindex="0">{{ user.name }}</span>
+                                                    </AppTooltip>
+                                                    <span v-if="user.is_master_admin" class="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] uppercase text-emerald-700">Master</span>
+                                                </div>
                                             </td>
                                             <td class="px-4 py-3 text-gray-600 dark:text-slate-300">
                                                 <AuthInput
@@ -607,53 +643,34 @@ onUnmounted(() => loadController.abort());
                                                     :disabled="isSavingEdit"
                                                     @keydown.enter.prevent="saveUser"
                                                 />
-                                                <SensitiveValue v-else :value="user.email" />
+                                                <AppTooltip v-else :content="isPrivacyMode ? 'Modo oculto ativado' : user.email" side="top">
+                                                    <span class="block truncate" tabindex="0"><SensitiveValue :value="user.email" /></span>
+                                                </AppTooltip>
                                             </td>
                                             <td class="px-4 py-3">
-                                                <span class="rounded-full bg-slate-100 dark:bg-muted px-2 py-1 text-xs uppercase text-gray-700 dark:text-foreground">{{ user.role === 'root' ? 'Administrador' : 'Proprietário' }}</span>
+                                                <AppTooltip :content="user.role === 'root' ? 'Administrador' : 'Proprietário'" side="top">
+                                                    <span tabindex="0" class="inline-block max-w-full truncate rounded-full bg-slate-100 px-2 py-1 align-middle text-xs uppercase text-gray-700 dark:bg-muted dark:text-foreground">{{ user.role === 'root' ? 'Administrador' : 'Proprietário' }}</span>
+                                                </AppTooltip>
                                             </td>
-                                            <td class="px-4 py-3 text-gray-600 dark:text-slate-300">{{ formatDate(user.last_login_at) }}</td>
+                                            <td class="px-4 py-3 text-gray-600 dark:text-slate-300">
+                                                <AppTooltip :content="formatDate(user.last_login_at)" side="top">
+                                                    <span class="block truncate" tabindex="0">{{ formatDate(user.last_login_at) }}</span>
+                                                </AppTooltip>
+                                            </td>
                                             <td class="px-4 py-3 text-right">
-                                                <div class="inline-flex items-center gap-2">
-                                                    <template v-if="editingUserId === user.id">
-                                                        <button type="button" class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 active:scale-[0.99] disabled:opacity-60 dark:border-border dark:text-foreground dark:hover:bg-muted" :disabled="isSavingEdit" @click="cancelEditingUser">Cancelar</button>
-                                                        <button type="button" class="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90 active:scale-[0.99] disabled:opacity-60" :disabled="isSavingEdit" @click="saveUser">{{ isSavingEdit ? 'Salvando...' : 'Salvar' }}</button>
-                                                    </template>
-                                                    <template v-else>
-                                                    <button
-                                                        type="button"
-                                                        class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 active:scale-[0.99] disabled:opacity-60 dark:border-border dark:text-foreground dark:hover:bg-muted"
-                                                        :disabled="editingUserId !== null"
-                                                        @click="startEditingUser(user)"
-                                                    >
-                                                        Editar
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        class="rounded-lg border border-blue-200 dark:border-blue-400/40 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-200 transition hover:bg-blue-50 dark:hover:bg-blue-500/10 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
-                                                        :disabled="user.role === 'root' || resettingUserId === user.id"
-                                                        :title="user.role === 'root' ? 'Não é permitido redefinir a senha de um usuário root.' : undefined"
-                                                        @click="openResetPasswordModal(user)"
-                                                    >
-                                                        {{ resettingUserId === user.id ? 'Gerando senha...' : 'Resetar senha' }}
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        class="rounded-lg border border-amber-200 dark:border-amber-500/50 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-200 transition hover:bg-amber-100 dark:hover:bg-amber-500/10 cursor-pointer"
-                                                        @click="unlockLoginAttempts(user.email)"
-                                                    >
-                                                        Desbloquear login
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        class="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 active:scale-[0.99] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10"
-                                                        :disabled="user.is_master_admin"
-                                                        @click="pendingDeleteUser = user"
-                                                    >
-                                                        Excluir
-                                                    </button>
-                                                    </template>
-                                                </div>
+                                                <AdminUserActions
+                                                    :user="user"
+                                                    :editing-user-id="editingUserId"
+                                                    :resetting-user-id="resettingUserId"
+                                                    :is-saving-edit="isSavingEdit"
+                                                    class="inline-flex items-center gap-2"
+                                                    @edit="startEditingUser(user)"
+                                                    @cancel="cancelEditingUser"
+                                                    @save="saveUser"
+                                                    @reset="openResetPasswordModal(user)"
+                                                    @unlock="unlockLoginAttempts(user.email)"
+                                                    @delete="pendingDeleteUser = user"
+                                                />
                                             </td>
                                         </tr>
                                         <tr v-if="users.length === 0">
@@ -681,78 +698,43 @@ onUnmounted(() => loadController.abort());
                                                 :disabled="isSavingEdit"
                                                 @keydown.enter.prevent="saveUser"
                                             />
-                                            <p v-else class="text-sm font-semibold text-gray-900 dark:text-slate-100">{{ user.name }}</p>
+                                            <AppTooltip v-else :content="user.name" side="top">
+                                                <p tabindex="0" class="truncate text-sm font-semibold text-gray-900 dark:text-slate-100">{{ user.name }}</p>
+                                            </AppTooltip>
                                         </div>
                                         <span class="rounded-full bg-slate-100 dark:bg-secondary px-2 py-1 text-xs uppercase text-gray-700 dark:text-foreground whitespace-nowrap">{{ user.role === 'root' ? 'Administrador' : 'Proprietário' }}</span>
                                     </div>
-                                    <div class="space-y-2 mb-3 text-sm">
-                                        <label v-if="editingUserId === user.id && !user.is_master_admin" class="block text-gray-600 dark:text-slate-300">
-                                            <span class="mb-1 block font-medium text-gray-700 dark:text-slate-200">E-mail</span>
-                                            <AuthInput v-model="editForm.email" type="email" inputmode="email" autocomplete="off" :disabled="isSavingEdit" @keydown.enter.prevent="saveUser" />
-                                        </label>
-                                        <p v-else class="text-gray-600 dark:text-slate-300">
-                                            <span class="font-medium text-gray-700 dark:text-slate-200">E-mail:</span> <SensitiveValue :value="user.email" />
-                                        </p>
-                                        <p class="text-gray-600 dark:text-slate-300">
-                                            <span class="font-medium text-gray-700 dark:text-slate-200">Última autenticação:</span> {{ formatDate(user.last_login_at) }}
-                                        </p>
-                                    </div>
-                                    <div class="flex flex-wrap gap-2">
-                                        <template v-if="editingUserId === user.id">
-                                            <AppTooltip content="Descartar as alterações" side="top">
-                                                <button type="button" class="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 active:scale-[0.99] disabled:opacity-60 dark:border-border dark:text-foreground dark:hover:bg-muted" :disabled="isSavingEdit" @click="cancelEditingUser">Cancelar</button>
+                                    <div class="flex items-center justify-between gap-3">
+                                        <div class="min-w-0 flex-1 space-y-2 break-words text-sm">
+                                            <label v-if="editingUserId === user.id && !user.is_master_admin" class="block text-gray-600 dark:text-slate-300">
+                                                <span class="mb-1 block font-medium text-gray-700 dark:text-slate-200">E-mail</span>
+                                                <AuthInput v-model="editForm.email" type="email" inputmode="email" autocomplete="off" :disabled="isSavingEdit" @keydown.enter.prevent="saveUser" />
+                                            </label>
+                                            <AppTooltip v-else :content="isPrivacyMode ? 'Modo oculto ativado' : user.email" side="top">
+                                                <p tabindex="0" class="truncate text-gray-600 dark:text-slate-300">
+                                                    <span class="font-medium text-gray-700 dark:text-slate-200">E-mail:</span> <SensitiveValue :value="user.email" />
+                                                </p>
                                             </AppTooltip>
-                                            <AppTooltip content="Salvar nome e e-mail" side="top">
-                                                <button type="button" class="flex-1 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:opacity-90 active:scale-[0.99] disabled:opacity-60" :disabled="isSavingEdit" @click="saveUser">{{ isSavingEdit ? 'Salvando...' : 'Salvar' }}</button>
+                                            <AppTooltip :content="formatDate(user.last_login_at)" side="top">
+                                                <p tabindex="0" class="truncate text-gray-600 dark:text-slate-300">
+                                                    <span class="font-medium text-gray-700 dark:text-slate-200">Última autenticação:</span> {{ formatDate(user.last_login_at) }}
+                                                </p>
                                             </AppTooltip>
-                                        </template>
-                                        <template v-else>
-                                        <AppTooltip :content="editingUserId !== null ? 'Termine a edição atual antes de editar outro acesso.' : 'Editar nome e e-mail do acesso'" side="top">
-                                            <span class="flex-1" :tabindex="editingUserId !== null ? 0 : undefined">
-                                        <button
-                                            type="button"
-                                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 active:scale-[0.99] disabled:opacity-60 dark:border-border dark:text-foreground dark:hover:bg-muted"
-                                            :disabled="editingUserId !== null"
-                                            @click="startEditingUser(user)"
-                                        >
-                                            Editar
-                                        </button>
-                                            </span>
-                                        </AppTooltip>
-                                        <AppTooltip :content="user.role === 'root' ? 'Não é permitido redefinir a senha de um administrador.' : 'Gerar uma nova senha para este acesso'" side="top">
-                                            <span class="flex-1" :tabindex="user.role === 'root' ? 0 : undefined">
-                                        <button
-                                            type="button"
-                                            class="w-full rounded-lg border border-blue-200 dark:border-blue-400/40 px-3 py-2 text-xs font-semibold text-blue-700 dark:text-blue-200 transition hover:bg-blue-50 dark:hover:bg-blue-500/10 disabled:cursor-not-allowed disabled:opacity-60"
-                                            :disabled="user.role === 'root' || resettingUserId === user.id"
-                                            @click="openResetPasswordModal(user)"
-                                        >
-                                            {{ resettingUserId === user.id ? 'Gerando...' : 'Resetar' }}
-                                        </button>
-                                            </span>
-                                        </AppTooltip>
-                                        <AppTooltip content="Desbloquear tentativas de login" side="top">
-                                        <button
-                                            type="button"
-                                            class="flex-1 rounded-lg border border-amber-200 dark:border-amber-500/50 px-3 py-2 text-xs font-semibold text-amber-700 dark:text-amber-200 transition hover:bg-amber-100 dark:hover:bg-amber-500/10 cursor-pointer"
-                                            @click="unlockLoginAttempts(user.email)"
-                                        >
-                                            Desbloquear
-                                        </button>
-                                        </AppTooltip>
-                                        <AppTooltip :content="user.is_master_admin ? 'O administrador master não pode ser excluído.' : 'Excluir este acesso e os dados associados'" side="top">
-                                            <span class="flex-1" :tabindex="user.is_master_admin ? 0 : undefined">
-                                        <button
-                                            type="button"
-                                            class="w-full rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10"
-                                            :disabled="user.is_master_admin"
-                                            @click="pendingDeleteUser = user"
-                                        >
-                                            Excluir
-                                        </button>
-                                            </span>
-                                        </AppTooltip>
-                                        </template>
+                                        </div>
+                                        <AdminUserActions
+                                            :user="user"
+                                            :editing-user-id="editingUserId"
+                                            :resetting-user-id="resettingUserId"
+                                            :is-saving-edit="isSavingEdit"
+                                            class="grid shrink-0 grid-cols-2 gap-2"
+                                            :class="{ 'sm:grid-cols-4': editingUserId !== user.id }"
+                                            @edit="startEditingUser(user)"
+                                            @cancel="cancelEditingUser"
+                                            @save="saveUser"
+                                            @reset="openResetPasswordModal(user)"
+                                            @unlock="unlockLoginAttempts(user.email)"
+                                            @delete="pendingDeleteUser = user"
+                                        />
                                     </div>
                                 </div>
                             </div>

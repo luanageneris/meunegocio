@@ -103,10 +103,6 @@ const menuItems = computed<MenuItem[]>(() => {
 const isNavigating = ref(false);
 const navigatingTo = ref<string | null>(null);
 
-const isItemActive = (item: MenuItem): boolean => {
-    return props.activeRoute === item.key || navigatingTo.value === item.key;
-};
-
 const isItemDisabled = (item: MenuItem): boolean => {
     return isNavigating.value || props.activeRoute === item.key || navigatingTo.value === item.key;
 };
@@ -267,15 +263,20 @@ const toggleMobileNav = () => {
                     :href="item.route"
                     @click="handleMenuClick($event, item)"
                     :aria-disabled="isItemDisabled(item)"
+                    :aria-current="props.activeRoute === item.key ? 'page' : undefined"
+                    :aria-busy="navigatingTo === item.key"
                     :class="[
-                        'flex flex-col items-center justify-center gap-0.5 rounded-xl px-2 sm:px-3 py-2 text-xs font-medium transition shrink-0 min-w-[60px] sm:min-w-[72px] first:ml-auto last:mr-auto',
-                        isItemActive(item)
+                        'flex flex-col items-center justify-center gap-0.5 rounded-xl px-2 sm:px-3 py-2 text-xs font-medium transition motion-safe:active:scale-[0.98] shrink-0 min-w-[60px] sm:min-w-[72px] first:ml-auto last:mr-auto',
+                        props.activeRoute === item.key
                             ? 'text-orange-600 bg-orange-50'
-                            : 'text-gray-700 hover:text-orange-600',
+                            : navigatingTo === item.key
+                                ? 'bg-amber-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-200'
+                                : 'text-gray-700 hover:text-orange-600',
                         isItemDisabled(item) ? 'cursor-not-allowed opacity-90 pointer-events-none' : ''
                     ]"
                 >
-                    <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <LoaderCircle v-if="navigatingTo === item.key" class="w-5 h-5 sm:w-6 sm:h-6 motion-safe:animate-spin" aria-hidden="true" />
+                    <svg v-else class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path v-if="item.icon === 'dashboard'" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                         <!-- Opportunities -->
                         <path v-else-if="item.icon === 'lightbulb'" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 18h6m-5 4h4m-2-20a7 7 0 00-4 12.75c.62.43 1 1.14 1 1.88V17h6v-.37c0-.74.38-1.45 1-1.88A7 7 0 0012 2z" />

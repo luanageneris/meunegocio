@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\WelcomeAccessMail;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -50,6 +53,7 @@ class AdminUserController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique(User::class, 'email')],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['nullable', 'string', Rule::in(['owner'])],
+            'send_welcome_email' => ['sometimes', 'boolean'],
         ], [
             'name.required' => 'Informe o nome.',
             'name.string' => 'O nome deve ser um texto.',
@@ -63,6 +67,7 @@ class AdminUserController extends Controller
             'password.min' => 'A senha deve ter pelo menos 8 caracteres.',
             'role.string' => 'O perfil deve ser um texto.',
             'role.in' => 'O perfil selecionado é inválido.',
+            'send_welcome_email.boolean' => 'A opção de envio de boas-vindas é inválida.',
         ]);
 
         $user = User::create([
@@ -74,7 +79,7 @@ class AdminUserController extends Controller
             'company_id' => $request->company_id ?? null,
         ]);
 
-        return response()->json([
+        $response = [
             'data' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -82,7 +87,29 @@ class AdminUserController extends Controller
                 'role' => $user->role,
                 'last_login_at' => $user->last_login_at ? $user->last_login_at->toISOString() : null,
             ],
-        ], 201);
+        ];
+
+        if ($validated['send_welcome_email'] ?? false) {
+            try {
+                $token = Password::broker()->createToken($user);
+                $resetUrl = rtrim(config('app.url'), '/').route('password.reset', [
+                    'token' => $token,
+                    'email' => $user->getEmailForPasswordReset(),
+                ], false);
+
+                Mail::to($user->email)->send(new WelcomeAccessMail(
+                    $user->name,
+                    $resetUrl,
+                    (int) config('auth.passwords.users.expire'),
+                ));
+                $response['welcome_email'] = 'sent';
+            } catch (\Throwable $exception) {
+                report($exception);
+                $response['welcome_email'] = 'failed';
+            }
+        }
+
+        return response()->json($response, 201);
     }
 
     public function resetPassword(Request $request, User $user)

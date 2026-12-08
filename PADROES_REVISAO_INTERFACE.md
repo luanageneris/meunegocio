@@ -15,8 +15,11 @@ Este documento reúne os padrões definidos nas revisões de **Controle de Acess
 - Cards dentro de uma seção devem manter fundo coerente com a seção e bordas discretas: cinza claro no tema claro e menos contrastante no tema escuro. Indique o hover sem prejudicar a leitura.
 - Use os tokens e variantes de tema já existentes. Verifique a aparência real em ambos os modos: algumas regras globais em `resources/css/app.css` têm precedência sobre utilitários do Tailwind.
 - Botões primários e secundários devem indicar hover e clique, e mostrar cursor de mão quando disponíveis. Estados desabilitados devem ser identificáveis.
+- Em Controle de Acesso, use os mesmos ícones nas ações da tabela e dos cartões, com botões de 44 × 44 px, nomes acessíveis e tooltips. Nos cartões, alinhe as ações à direita dos dados; em telas estreitas, distribua-as em duas colunas.
+- Mantenha estáveis as larguras das colunas ao ativar ou desativar a privacidade. Textos longos devem mostrar reticências e revelar o conteúdo completo no tooltip, sem causar sobreposição.
+- Chips de perfil devem ocupar apenas o espaço necessário ao texto, respeitando a largura disponível.
 - Agrupe ações relacionadas; em Registros de Acesso, Atualizar e Exportar permanecem lado a lado, com o tooltip antes no desktop e depois no mobile.
-- No menu desktop, diferencie a página selecionada da opção em carregamento. Mantenha a saída no cabeçalho, sem duplicá-la no menu desktop.
+- Nos menus desktop e mobile, diferencie a página selecionada da opção em carregamento. Mantenha a saída no cabeçalho, sem duplicá-la no menu desktop.
 
 ## Carregamento, filtros e erros
 
@@ -40,6 +43,8 @@ Este documento reúne os padrões definidos nas revisões de **Controle de Acess
 - Formulários recolhíveis devem abrir e fechar suavemente, sem deixar campos ocultos acessíveis ao teclado. Ao cancelar, descarte os dados e devolva o foco ao controle de abertura.
 - Na edição inline, posicione o cursor ao final do nome existente; **Enter** salva e **Esc** cancela. Não envie alterações quando nenhum valor foi modificado.
 - Evite envios duplicados enquanto uma ação está em andamento. Exiba o resultado de forma clara e mantenha mensagens e validações em português.
+- Ações por ícone devem ter dicas acessíveis por teclado; ações indisponíveis devem explicar o motivo. Durante operações, indique o carregamento e respeite movimento reduzido.
+- Na criação de acesso, o envio de boas-vindas é opcional e contém um link de uso único para definir a senha, nunca a senha inicial. Se o envio falhar, informe que o acesso já foi criado.
 - Utilize o tratamento de CSRF existente em `resources/js/utils/csrf.ts` para ações que dele necessitem. Não desative a proteção.
 - Notificações devem permanecer legíveis nos dois temas e não ficar escondidas sob o cabeçalho fixo. Avisos de sucesso devem manter o destaque verde.
 
@@ -47,11 +52,13 @@ Este documento reúne os padrões definidos nas revisões de **Controle de Acess
 
 - Respeite o modo de privacidade existente para dados sensíveis exibidos na tela. A edição pode mostrar o campo que está sendo editado; exportações mantêm seus dados reais.
 - Tooltips devem explicar regras relevantes de forma objetiva, sem expor dados sensíveis quando o modo de privacidade estiver ativo.
+- Para valores ocultos, o tooltip deve mostrar “Modo oculto ativado”, nunca o valor original.
 - Não substitua validações e autorizações do backend por controles visuais. Preserve o isolamento por empresa e os contratos existentes das APIs.
 
 ## Validação das próximas revisões
 
 - Teste carregamento inicial, atualização, filtros, erro e nova tentativa, estados vazios e navegação por teclado.
 - Confira desktop, mobile, temas claro e escuro, movimento reduzido e ausência de sobreposição do menu.
+- Verifique alinhamento e tamanho dos botões, truncamento e tooltips, além da estabilidade das colunas ao alternar a privacidade.
 - Para testes no navegador, prefira respostas simuladas para operações de escrita e não altere dados reais desnecessariamente.
 - Em desenvolvimento, use Docker/Sail e o Vite com hot reload; não é necessário executar build para mudanças rotineiras de interface.

@@ -1,7 +1,12 @@
 <?php
 
+use App\Mail\WelcomeAccessMail;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
 
 test('admin create user form requires all fields to be filled', function () {
     $master = User::factory()->root()->create([
@@ -118,4 +123,95 @@ test('master name can be changed but master email is protected', function () {
     ])->assertOk()->assertJsonPath('data.name', 'Novo nome');
 
     $this->assertDatabaseHas('users', ['id' => $master->id, 'email' => User::MASTER_ADMIN_EMAIL]);
+});
+
+test('welcome email is optional and is not sent by default', function () {
+    Mail::fake();
+    $master = User::factory()->root()->create(['email' => User::MASTER_ADMIN_EMAIL, 'company_id' => null]);
+
+    $this->actingAs($master)->postJson('/api/admin/users', [
+        'name' => 'Pessoa', 'email' => 'pessoa@example.com', 'password' => 'Senha@123',
+    ])->assertCreated()->assertJsonMissingPath('welcome_email');
+
+    Mail::assertNothingSent();
+    $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'pessoa@example.com']);
+});
+
+test('welcome email contains a usable one-time password reset link without the initial password', function () {
+    Mail::fake();
+    $master = User::factory()->root()->create(['email' => User::MASTER_ADMIN_EMAIL, 'company_id' => null]);
+
+    $this->actingAs($master)->postJson('/api/admin/users', [
+        'name' => 'Pessoa Teste', 'email' => 'pessoa@example.com', 'password' => 'SenhaInicial@123',
+        'send_welcome_email' => true,
+    ])->assertCreated()->assertJsonPath('welcome_email', 'sent');
+
+    $user = User::where('email', 'pessoa@example.com')->firstOrFail();
+    $token = null;
+    Mail::assertSent(WelcomeAccessMail::class, function (WelcomeAccessMail $mail) use ($user, &$token) {
+        $token = basename(parse_url($mail->resetUrl, PHP_URL_PATH));
+        parse_str(parse_url($mail->resetUrl, PHP_URL_QUERY), $query);
+        $html = $mail->render();
+
+        return $mail->hasTo($user->email)
+            && $query['email'] === $user->email
+            && $mail->expiresMinutes === config('auth.passwords.users.expire')
+            && str_contains($html, 'Pessoa Teste')
+            && str_contains($html, 'Definir minha senha')
+            && ! str_contains($html, 'SenhaInicial@123');
+    });
+
+    expect(Password::broker()->tokenExists($user, $token))->toBeTrue();
+    auth()->guard('web')->logout();
+    $this->post(route('password.update'), [
+        'token' => $token, 'email' => $user->email,
+        'password' => 'NovaSenha@123', 'password_confirmation' => 'NovaSenha@123',
+    ])->assertSessionHasNoErrors()->assertRedirect(route('login'));
+    expect(Hash::check('NovaSenha@123', $user->fresh()->password))->toBeTrue()
+        ->and(Password::broker()->tokenExists($user, $token))->toBeFalse();
+});
+
+test('welcome reset link expires according to the password broker configuration', function () {
+    Mail::fake();
+    $master = User::factory()->root()->create(['email' => User::MASTER_ADMIN_EMAIL, 'company_id' => null]);
+
+    $this->actingAs($master)->postJson('/api/admin/users', [
+        'name' => 'Pessoa', 'email' => 'pessoa@example.com', 'password' => 'Senha@123',
+        'send_welcome_email' => true,
+    ])->assertCreated();
+
+    $user = User::where('email', 'pessoa@example.com')->firstOrFail();
+    $mail = Mail::sent(WelcomeAccessMail::class)->first();
+    $token = basename(parse_url($mail->resetUrl, PHP_URL_PATH));
+    $this->travel(config('auth.passwords.users.expire') + 1)->minutes();
+    expect(Password::broker()->tokenExists($user, $token))->toBeFalse();
+});
+
+test('a delivery failure is reported without undoing account creation', function () {
+    Exceptions::fake();
+    Mail::shouldReceive('to')->once()->andThrow(new RuntimeException('Falha no envio'));
+    $master = User::factory()->root()->create(['email' => User::MASTER_ADMIN_EMAIL, 'company_id' => null]);
+
+    $this->actingAs($master)->postJson('/api/admin/users', [
+        'name' => 'Pessoa', 'email' => 'pessoa@example.com', 'password' => 'Senha@123',
+        'send_welcome_email' => true,
+    ])->assertCreated()->assertJsonPath('welcome_email', 'failed');
+
+    $this->assertDatabaseHas('users', ['email' => 'pessoa@example.com']);
+    Exceptions::assertReported(RuntimeException::class);
+});
+
+test('welcome email option is validated and only master can create an access', function () {
+    Mail::fake();
+    $master = User::factory()->root()->create(['email' => User::MASTER_ADMIN_EMAIL, 'company_id' => null]);
+    $user = User::factory()->create();
+    $payload = ['name' => 'Pessoa', 'email' => 'pessoa@example.com', 'password' => 'Senha@123', 'send_welcome_email' => true];
+
+    $this->actingAs($user)->postJson('/api/admin/users', $payload)->assertForbidden();
+    $this->actingAs($master)->postJson('/api/admin/users', [
+        ...$payload, 'send_welcome_email' => 'inválido',
+    ])->assertUnprocessable()->assertJsonValidationErrors('send_welcome_email');
+
+    Mail::assertNothingSent();
+    $this->assertDatabaseMissing('users', ['email' => 'pessoa@example.com']);
 });
