@@ -2542,7 +2542,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex overflow-x-hidden">
+    <div class="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100 dark:bg-brand-dark flex overflow-x-hidden">
         <Head title="Registros - MEU NEGÓCIO" />
 
         <!-- Sidebar -->
@@ -2874,14 +2874,7 @@ onBeforeUnmount(() => {
                         </div>
 
                         <!-- Success State -->
-                        <div v-if="importSuccess && !isImportLoading" class="mt-3 p-3 sm:p-4 bg-orange-50 border border-orange-300 rounded-lg">
-                            <div class="flex items-center gap-2">
-                                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-orange-600 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
-                                </svg>
-                                <p class="text-xs sm:text-sm font-medium text-orange-700">{{ importSuccess }}</p>
-                            </div>
-                        </div>
+                        <AppInlineNotice v-if="importSuccess && !isImportLoading" class="mt-3" title="Importação concluída" :message="importSuccess" :dismissible="false" />
 
                         <!-- Summary Cards -->
                         <div v-if="importSummary && !isImportLoading" class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">

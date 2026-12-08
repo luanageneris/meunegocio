@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppInlineNotice from '@/components/AppInlineNotice.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -20,13 +21,12 @@ const verificationNotificationUrl = '/email/verification-notification';
     >
         <Head title="Email verification" />
 
-        <div
+        <AppInlineNotice
             v-if="status === 'verification-link-sent'"
-            class="mb-4 text-center text-sm font-medium text-green-600"
-        >
-            A new verification link has been sent to the email address you
-            provided during registration.
-        </div>
+            class="mb-4"
+            message="Um novo link de verificação foi enviado para o e-mail informado no cadastro."
+            :dismissible="false"
+        />
 
         <Form
             :action="verificationNotificationUrl"

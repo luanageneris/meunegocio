@@ -5,6 +5,10 @@
     <title>Relatório Periódico</title>
 </head>
 <body style="font-family: Arial, sans-serif; color: #1f2937;">
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+        <img src="{{ url('/images/logo/email-logo.png') }}" alt="MEU NEGÓCIO" width="42" height="42" style="display: block; width: 42px; height: 42px;" />
+        <strong style="font-size: 17px; color: #ea580c;">MEU NEGÓCIO</strong>
+    </div>
     <h2 style="margin-bottom: 8px;">
         {{ $reportType === 'monthly' ? 'Relatório mensal em PDF' : 'Relatório anual em PDF' }}
     </h2>

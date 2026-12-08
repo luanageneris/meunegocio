@@ -8,7 +8,7 @@ const props = defineProps<{
 </script>
 
 <template>
-    <div class="min-h-screen bg-gradient-to-br from-white via-orange-50 to-orange-100 text-gray-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-800 dark:text-slate-100">
+    <div class="min-h-screen bg-gradient-to-br from-white via-orange-50 to-orange-100 text-gray-900 dark:bg-brand-dark dark:text-slate-100">
         <Head title="Meu Negocio - Gestão Financeira e Comissões" />
 
         <header class="max-w-6xl mx-auto px-6 py-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

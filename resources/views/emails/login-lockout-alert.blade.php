@@ -9,7 +9,7 @@
     <main style="width: 100%; margin: 0; background: #ffffff; overflow: hidden;">
         <header style="padding: 16px; background: linear-gradient(135deg, #f97316, #f59e0b); color: #ffffff;">
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-                <img src="{{ url('/email-logo.svg') }}" alt="MEU NEGÓCIO" width="42" height="42" style="display: block; width: 42px; height: 42px;" />
+                <img src="{{ url('/images/logo/email-logo.png') }}" alt="MEU NEGÓCIO" width="42" height="42" style="display: block; width: 42px; height: 42px; background: #ffffff; border-radius: 8px; padding: 3px;" />
                 <strong style="font-size: 19px;">MEU NEGÓCIO</strong>
             </div>
             <h1 style="margin: 0; font-size: 22px;">Alerta de segurança</h1>

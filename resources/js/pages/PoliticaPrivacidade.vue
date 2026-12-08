@@ -2,7 +2,7 @@
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-const lastUpdated = '11/10/2026';
+const lastUpdated = '07/12/2026';
 const privacyEmailHref = 'https://mail.google.com/mail/?view=cm&fs=1&to=luanacarvalhomesquita@gmail.com&su=Solicita%C3%A7%C3%A3o%20de%20privacidade&body=Por%20favor,%20informe:%0D%0A-%20Email%20de%20contato:%0D%0A-%20Empresa%20(ou%20CNPJ/NIF):%0D%0A-%20Direito%20que%20deseja%20exercer:%0D%0A-%20Detalhes%20da%20solicita%C3%A7%C3%A3o:%0D%0A';
 
 const page = usePage();
@@ -27,7 +27,7 @@ const handleBack = () => {
 </script>
 
 <template>
-    <div class="min-h-screen bg-gradient-to-br from-amber-50 via-white to-orange-100 text-gray-900 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 dark:text-foreground">
+    <div class="min-h-screen bg-gradient-to-br from-amber-50 via-white to-orange-100 text-gray-900 dark:bg-brand-dark dark:text-foreground">
         <Head title="Política de Privacidade - MEU NEGÓCIO" />
 
         <header class="max-w-6xl mx-auto px-6 pt-10 pb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -232,14 +232,19 @@ const handleBack = () => {
                 </div>
             </section>
 
-            <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-6 sm:p-8 space-y-4 dark:bg-card dark:border-border dark:shadow-none">
+            <section id="cookies" class="scroll-mt-6 bg-white border border-orange-100 rounded-2xl shadow-sm p-6 sm:p-8 space-y-4 dark:bg-card dark:border-border dark:shadow-none">
                 <div class="flex items-center gap-3">
                     <div class="h-10 w-10 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-bold">7</div>
                     <div>
                         <h2 class="text-2xl font-black text-gray-900 dark:text-foreground">Cookies e rastreamento</h2>
-                        <p class="text-gray-700 dark:text-muted-foreground">Usamos cookies estritamente necessários para autenticação e segurança. Cookies opcionais (ex.: analytics) só são usados com aviso prévio e, quando exigido, consentimento.</p>
+                        <p class="text-gray-700 dark:text-muted-foreground">Usamos cookies de sessão e segurança para autenticação e proteção das requisições. Também utilizamos cookies e armazenamento local para lembrar escolhas como tema, modo de privacidade e a opção de manter o acesso conectado. As últimas escolhas ficam salvas neste navegador até você alterá-las ou limpar os dados locais.</p>
                     </div>
                 </div>
+                <p class="text-gray-700 dark:text-muted-foreground">Atualmente, não usamos cookies de publicidade nem de análise de navegação. Se esses recursos forem adicionados, deverão permanecer desativados até que você escolha ativá-los, com possibilidade de recusa e revogação.</p>
+                <p class="text-gray-700 dark:text-muted-foreground">O aviso aparece após 5 segundos na página de login, caso ainda não tenha sido confirmado. O botão “Entendi” apenas salva uma confirmação de leitura neste navegador, até que você limpe o armazenamento ou o aviso seja atualizado. Fechar o aviso ou continuar navegando não representa consentimento para usos opcionais.</p>
+                <p class="text-gray-700 dark:text-muted-foreground">Durante a recuperação de acesso, guardamos temporariamente o e-mail na sessão da aba para preencher a recuperação e o login ao retornar, inclusive após enviar o pedido. O rascunho de cada transferência é removido ao preencher o destino. A senha não é transferida e o e-mail não é incluído na URL.</p>
+                <p class="text-gray-700 dark:text-muted-foreground">O acesso expira após 15 minutos de inatividade, inclusive com “Manter conectado” ativado e com a página fechada. Essa regra é verificada no servidor; o cookie de atividade é criptografado, protegido contra leitura por JavaScript e vinculado à conta e ao identificador de acesso persistente.</p>
+                <p class="text-gray-700 dark:text-muted-foreground">Você pode excluir cookies e dados locais nas configurações do navegador. Isso pode encerrar sua sessão e redefinir suas preferências; bloquear cookies de sessão pode impedir o login.</p>
             </section>
 
             <section class="bg-white border border-orange-100 rounded-2xl shadow-sm p-6 sm:p-8 space-y-4 dark:bg-card dark:border-border dark:shadow-none">

@@ -5,6 +5,7 @@ use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\User;
 use App\Services\LoginThrottleService;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Bus;
 use Laravel\Fortify\Features;
@@ -310,4 +311,43 @@ test('root user can unlock login attempts before decay window', function () {
         'email' => $lockedUser->email,
         'password' => 'wrong-password',
     ])->assertStatus(302);
+});
+
+describe('login CSRF protection', function () {
+    beforeEach(function () {
+        $this->app->bind(ValidateCsrfToken::class, fn ($app) => new class($app, $app['encrypter']) extends ValidateCsrfToken
+        {
+            protected function runningUnitTests()
+            {
+                return false;
+            }
+        });
+
+        $this->csrfUser = User::factory()->withoutTwoFactor()->create();
+    });
+
+    test('valid credentials cannot bypass a missing or incorrect CSRF token', function (?string $token) {
+        $data = ['email' => $this->csrfUser->email, 'password' => 'password'];
+        if ($token !== null) {
+            $data['_token'] = $token;
+        }
+
+        $this->withSession(['_token' => 'valid-csrf-token'])
+            ->postJson(route('login.store'), $data)
+            ->assertStatus(419);
+
+        $this->assertGuest();
+    })->with(['missing' => [null], 'incorrect' => ['incorrect-csrf-token']]);
+
+    test('matching CSRF tokens allow normal authentication', function () {
+        $this->withSession(['_token' => 'valid-csrf-token'])
+            ->post(route('login.store'), [
+                'email' => $this->csrfUser->email,
+                'password' => 'password',
+                '_token' => 'valid-csrf-token',
+            ])
+            ->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertAuthenticatedAs($this->csrfUser);
+    });
 });

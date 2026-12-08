@@ -26,15 +26,19 @@
             }
 
             html.dark {
-                background-color: oklch(0.145 0 0);
+                background-color: var(--background, #140902);
             }
         </style>
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
         <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
+        <link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+        <link rel="manifest" href="/site.webmanifest">
+        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#140902" media="(prefers-color-scheme: dark)">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
@@ -45,6 +49,7 @@
         <meta property="og:title" content="Meu Negócio - Gestão Financeira">
         <meta property="og:description" content="Sistema de controle de entradas, saídas e comissões para seu negócio">
         <meta property="og:url" content="https://meunegocio.cloud">
+        <meta property="og:image" content="{{ url('/favicon-512x512.png') }}">
         <meta name="robots" content="index,follow">
         <meta name="googlebot" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 

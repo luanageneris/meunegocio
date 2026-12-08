@@ -62,7 +62,7 @@ onMounted(async () => {
 </script>
 
 <template>
-    <div class="flex items-center justify-center min-h-screen bg-gradient-to-br from-amber-50 to-orange-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 px-4">
+    <div class="flex items-center justify-center min-h-screen bg-gradient-to-br from-amber-50 to-orange-50 dark:bg-brand-dark px-4">
         <div class="text-center rounded-2xl bg-white/85 dark:bg-slate-900/90 border border-amber-100 dark:border-slate-800 shadow-xl dark:shadow-none px-8 py-10 backdrop-blur-sm">
             <svg class="animate-spin h-12 w-12 text-orange-500 dark:text-orange-400 mx-auto mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

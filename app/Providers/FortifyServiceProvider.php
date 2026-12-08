@@ -75,7 +75,7 @@ class FortifyServiceProvider extends ServiceProvider
                 ->view('emails.password-reset', [
                     'userName' => $user->name,
                     'resetUrl' => $resetUrl,
-                    'logoUrl' => url('/email-logo.svg'),
+                    'logoUrl' => url('/images/logo/email-logo.png'),
                     'expiresAt' => now()
                         ->addMinutes((int) config('auth.passwords.users.expire'))
                         ->timezone(config('app.timezone'))

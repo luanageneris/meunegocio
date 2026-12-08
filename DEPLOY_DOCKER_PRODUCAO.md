@@ -83,6 +83,53 @@ docker compose -f compose.prod.yaml --env-file .env.production pull web mysql
 
 docker compose -f compose.prod.yaml --env-file .env.production up -d
 
+### Logos publicas
+
+As logos completas ficam em `public/images/logo/` e acompanham o deploy,
+independentemente do build do Vite ou de `storage:link`:
+
+- `meu-negocio-logo-light.webp` / `.png`: fundos claros, com "Meu" em `#1f2937`.
+- `meu-negocio-logo-dark.webp` / `.png`: fundos escuros, com "Meu" claro.
+
+Prefira WebP na web e PNG em emails, usando uma URL absoluta como
+`url('/images/logo/meu-negocio-logo-light.png')`. Ambas as variantes preservam
+a transparencia e a proporcao original de 1536 x 1024.
+
+O painel de marca do login usa fundo claro com texto escuro no modo claro,
+e a cor primaria misturada com preto (8% a 14% de `--primary`) no modo escuro,
+com texto claro. Evite fundos laranja vivos atras da logo laranja para
+preservar o contraste.
+A utilidade `dark:bg-brand-dark`, definida em `resources/css/app.css`, compartilha
+esse degrade com os fundos das demais paginas, incluindo a Politica de Privacidade.
+O token `--background` tambem usa a base marrom no modo escuro. Mantenha cores
+semanticas de graficos e avisos independentes dessa identidade de fundo.
+Login e recuperacao usam `resources/js/layouts/auth/AuthSplitLayout.vue`, com
+duas colunas no desktop e uma coluna no mobile. O layout centraliza o cartao,
+o padding responsivo e os links externos abaixo dele nas duas paginas. O componente
+`resources/js/components/AppLogoFull.vue` centraliza a mesma logo completa
+em todos os tamanhos de tela, conforme o tema manual ou do sistema.
+O seletor de tema esta disponivel nas duas paginas. Os tooltips usam
+`AppTooltip.vue`, com texto compacto e atraso de 500 ms no hover.
+
+### Avisos na interface
+
+Use `AppInlineNotice.vue` para mensagens de sucesso, erro, aviso ou informacao.
+O componente centraliza as cores claras/escuras e os icones SVG; sucessos usam
+verde, incluindo a borda, com fundo mais escuro no modo dark. Aceita titulo,
+mensagem, variante, fechamento opcional e conteudo adicional pelo slot padrao.
+Sucessos usam `role="status"` e erros usam `role="alert"`.
+
+### Expiracao de acesso por inatividade
+
+`EnsureSessionIsActive` aplica o limite de `config('session.lifetime')` tambem
+ao acesso lembrado, nas paginas web e nas APIs stateful do Sanctum.
+O cookie `auth_activity` e criptografado pelo middleware do Laravel, HttpOnly
+e vinculado ao usuario e ao token de acesso persistente. O servidor rejeita
+atividade ausente, adulterada, de outro acesso ou com 15 minutos de inatividade,
+mesmo que a pagina tenha sido fechada ou o JavaScript esteja desativado.
+Requisicoes autenticadas renovam o prazo; logout remove o cookie de atividade.
+Mantenha HTTPS e `SESSION_SECURE_COOKIE=true` em producao.
+
 ## 4) Migracoes
 
 Opcao A: executar uma vez manualmente

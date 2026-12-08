@@ -1,92 +1,162 @@
 <script setup lang="ts">
-import InputError from '@/components/InputError.vue';
+import AppInlineNotice from '@/components/AppInlineNotice.vue';
 import AuthInput from '@/components/AuthInput.vue';
 import AuthPrimaryButton from '@/components/AuthPrimaryButton.vue';
+import InputError from '@/components/InputError.vue';
 import { Spinner } from '@/components/ui/spinner';
+import AuthSplitLayout from '@/layouts/auth/AuthSplitLayout.vue';
+import {
+    consumePasswordRecoveryEmail,
+    storeLoginEmail,
+} from '@/utils/passwordRecoveryEmail';
 import { Form, Head, Link } from '@inertiajs/vue3';
-import logoUrl from '../../../img/icon-logo.svg';
-import { computed, ref } from 'vue';
+import { Send } from 'lucide-vue-next';
+import { computed, onMounted, ref } from 'vue';
 
-defineProps<{
+const props = defineProps<{
     status?: string;
     submittedEmail?: string;
     serviceError?: string;
 }>();
 
 const email = ref('');
-const validEmail = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()));
+const returnEmail = ref('');
+const prefillError = ref('');
+const validEmail = computed(() =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()),
+);
+
+const rememberLoginEmail = () => {
+    returnEmail.value =
+        email.value.trim() || props.submittedEmail || returnEmail.value;
+
+    if (returnEmail.value) {
+        try {
+            storeLoginEmail(returnEmail.value);
+        } catch (error) {
+            console.error(
+                'Não foi possível lembrar o e-mail para voltar ao login:',
+                error,
+            );
+            prefillError.value =
+                'Não foi possível lembrar seu e-mail para voltar ao login. Informe-o novamente ao retornar.';
+        }
+    }
+};
+
+onMounted(() => {
+    try {
+        email.value = consumePasswordRecoveryEmail();
+    } catch (error) {
+        console.error(
+            'Não foi possível preencher o e-mail na recuperação de acesso:',
+            error,
+        );
+        prefillError.value =
+            'Não foi possível preencher o e-mail automaticamente. Informe-o abaixo para continuar.';
+    }
+
+    if (email.value || props.submittedEmail) {
+        rememberLoginEmail();
+    }
+});
 </script>
 
 <template>
-    <div class="flex min-h-svh items-center justify-center bg-gradient-to-br from-amber-50 to-orange-50 p-4 dark:bg-none dark:bg-background">
+    <AuthSplitLayout
+        title-id="recovery-title"
+        @navigate-to-login="rememberLoginEmail"
+    >
         <Head title="Recuperar acesso" />
 
-        <div class="w-full max-w-md">
-            <Link href="/login" class="mb-4 flex items-center justify-center gap-3 text-orange-600 md:mb-8">
-                <img :src="logoUrl" alt="MEU NEGÓCIO" class="h-16 w-16 shrink-0" />
-                <span class="text-2xl font-bold">MEU NEGÓCIO</span>
-            </Link>
-
-            <main class="rounded-2xl border border-orange-100 bg-white p-5 shadow-2xl shadow-orange-500/10 dark:border-border dark:bg-card sm:p-8">
-                <div class="mb-6 text-center">
-                    <h1 class="text-2xl font-bold text-gray-800 dark:text-foreground">Recuperar acesso</h1>
-                    <p class="mt-1 text-sm text-gray-600 dark:text-muted-foreground">
-                        Informe seu e-mail para receber um link de recuperação
-                    </p>
-                </div>
-
-                <div v-if="status" class="mb-5 rounded-lg border border-green-300 bg-green-50 p-3 text-sm font-medium text-green-700">
-                    {{ status }}
-                    <span v-if="submittedEmail" class="mt-1 block font-semibold">{{ submittedEmail }}</span>
-                </div>
-
-                <div
-                    v-if="serviceError"
-                    role="alert"
-                    class="mb-5 rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-700 dark:border-red-200/20 dark:bg-red-700/10 dark:text-red-300"
-                >
-                    {{ serviceError }}
-                </div>
-
-                <div class="space-y-6">
-                    <Form
-                        action="/forgot-password"
-                        method="post"
-                        :reset-on-success="['email']"
-                        @success="email = ''"
-                        v-slot="{ errors, processing }"
-                    >
-                        <div class="grid gap-2">
-                            <AuthInput
-                                id="email"
-                                type="email"
-                                name="email"
-                                v-model="email"
-                                aria-label="E-mail"
-                                required
-                                autocomplete="email"
-                                autofocus
-                                placeholder="seu@email.com"
-                            />
-                            <InputError :message="errors.email" />
-                        </div>
-
-                        <AuthPrimaryButton
-                            type="submit"
-                            class="mt-3"
-                            :disabled="processing || !validEmail"
-                            data-test="email-password-reset-link-button"
-                        >
-                            <Spinner v-if="processing" />
-                            Enviar link de recuperação
-                        </AuthPrimaryButton>
-                    </Form>
-
-                    <Link href="/login" class="block text-center text-sm font-semibold text-orange-600 hover:text-orange-700">
-                        Voltar para o login
-                    </Link>
-                </div>
-            </main>
+        <div class="mb-6 text-center">
+            <h1
+                id="recovery-title"
+                class="text-2xl font-bold text-gray-800 dark:text-foreground"
+            >
+                Recuperar acesso
+            </h1>
+            <p
+                v-if="!status"
+                class="mt-1 text-sm text-gray-600 dark:text-muted-foreground"
+            >
+                Informe seu e-mail para receber um link de recuperação
+            </p>
         </div>
-    </div>
+
+        <AppInlineNotice
+            v-if="status"
+            class="mb-5"
+            :message="status"
+            :dismissible="false"
+        >
+            <span
+                v-if="submittedEmail"
+                class="mt-1 block font-medium break-all"
+                >{{ submittedEmail }}</span
+            >
+        </AppInlineNotice>
+
+        <AppInlineNotice
+            v-if="serviceError"
+            variant="error"
+            class="mb-5"
+            :message="serviceError"
+            :dismissible="false"
+        />
+
+        <p
+            v-if="prefillError"
+            role="alert"
+            class="mb-4 text-sm text-destructive"
+        >
+            {{ prefillError }}
+        </p>
+
+        <div class="space-y-6">
+            <Form
+                action="/forgot-password"
+                method="post"
+                :reset-on-success="['email']"
+                @before="rememberLoginEmail"
+                @success="email = ''"
+                v-slot="{ errors, processing }"
+            >
+                <div class="grid gap-2">
+                    <AuthInput
+                        id="email"
+                        type="email"
+                        name="email"
+                        v-model="email"
+                        aria-label="E-mail"
+                        required
+                        autocomplete="email"
+                        autofocus
+                        placeholder="seu@email.com"
+                    />
+                    <InputError :message="errors.email" />
+                </div>
+
+                <AuthPrimaryButton
+                    type="submit"
+                    class="mt-3"
+                    :disabled="processing || !validEmail"
+                    data-test="email-password-reset-link-button"
+                >
+                    <Spinner v-if="processing" />
+                    <Send v-else aria-hidden="true" />
+                    Enviar link
+                </AuthPrimaryButton>
+            </Form>
+        </div>
+        <template #footer>
+            <Link
+                href="/login"
+                @before="rememberLoginEmail"
+                class="inline-block cursor-pointer text-sm text-gray-600 transition-colors select-none hover:text-gray-800 hover:underline dark:text-muted-foreground dark:hover:text-foreground"
+            >
+                Voltar para o login
+            </Link>
+        </template>
+    </AuthSplitLayout>
 </template>

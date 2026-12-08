@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureCompanyIsolation;
 use App\Http\Middleware\EnsureMasterAdminAccess;
+use App\Http\Middleware\EnsureSessionIsActive;
 use App\Http\Middleware\EnsureUserIsRoot;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -10,6 +11,7 @@ use App\Http\Middleware\PreventAuthenticatedPageCache;
 use App\Http\Middleware\SetSecurityHeaders;
 use App\Http\Middleware\TrackChanges;
 use App\Http\Middleware\TranslateApiErrorMessages;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -29,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [
+            EnsureSessionIsActive::class,
             HandleAppearance::class,
             LogoutBeforePasswordReset::class,
             AuthenticateSession::class,
@@ -38,9 +41,15 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->api(append: [
+            EnsureSessionIsActive::class,
             TranslateApiErrorMessages::class,
             SetSecurityHeaders::class,
         ]);
+
+        $middleware->prependToPriorityList(
+            AuthenticatesRequests::class,
+            EnsureSessionIsActive::class,
+        );
 
         $middleware->alias([
             'root' => EnsureUserIsRoot::class,

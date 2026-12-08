@@ -22,7 +22,7 @@ const currentYear = new Date().getFullYear();
     >
         <div :class="compact ? 'px-3 py-2' : 'px-4 py-3 sm:px-6 sm:py-6 lg:px-8'" class="max-w-7xl mx-auto">
             <template v-if="compact">
-                <p :class="inBranding ? 'text-white/80' : 'text-gray-600 dark:text-slate-300'" class="text-[10px] text-center">
+                <p :class="inBranding ? 'text-gray-600 dark:text-white/80' : 'text-gray-600 dark:text-slate-300'" class="text-[10px] text-center">
                     © {{ currentYear }} MEU NEGÓCIO · Desenvolvido por
                     <a
                         href="https://pt.linkedin.com/in/luana-carvalho-mesquita"
@@ -32,6 +32,13 @@ const currentYear = new Date().getFullYear();
                     >
                         Luana Mesquita
                     </a>.
+                    <span aria-hidden="true"> · </span>
+                    <a
+                        href="/politica-de-privacidade"
+                        class="inline-block font-medium hover:text-orange-600 hover:underline dark:hover:text-orange-400 transition-colors"
+                    >
+                        Política de Privacidade
+                    </a>
                 </p>
             </template>
             <div v-else class="flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4">

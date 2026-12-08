@@ -319,7 +319,7 @@ onMounted(() => {
 
 <template>
     <div
-        class="flex min-h-screen overflow-x-hidden bg-gradient-to-br from-amber-50 to-orange-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950"
+        class="flex min-h-screen overflow-x-hidden bg-gradient-to-br from-amber-50 to-orange-100 dark:bg-brand-dark"
     >
         <Head title="Oportunidades - MEU NEGÓCIO" />
         <Sidebar activeRoute="oportunidades" />

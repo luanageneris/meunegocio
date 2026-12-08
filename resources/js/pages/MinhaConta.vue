@@ -13,7 +13,7 @@ import AppInlineNotice from '@/components/AppInlineNotice.vue';
 import HolidayLocationDialog from '@/components/HolidayLocationDialog.vue';
 import { formatHolidayLocation } from '@/types/holidays';
 import type { HolidayLocation } from '@/types/holidays';
-import logoUrl from '../../img/icon-logo.svg';
+import logoUrl from '../../img/icon-logo.png';
 
 type UserProfileForm = {
     name: string;
@@ -818,7 +818,7 @@ onMounted(async () => {
 </script>
 
 <template>
-    <div class="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100 dark:bg-none dark:bg-slate-950 flex flex-col overflow-x-hidden">
+    <div class="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100 dark:bg-none dark:bg-background flex flex-col overflow-x-hidden">
         <Head title="Minha Conta - MEU NEGÓCIO" />
 
         <Sidebar active-route="conta" />
@@ -898,9 +898,7 @@ onMounted(async () => {
                                 {{ userProfileSaving ? 'Salvando...' : 'Salvar Perfil' }}
                             </button>
                         </div>
-                        <div v-if="userProfileSuccess" class="rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 p-3 mt-4">
-                            <p class="text-sm text-green-700 dark:text-green-400">{{ userProfileSuccess }}</p>
-                        </div>
+                        <AppInlineNotice v-if="userProfileSuccess" class="mt-4" :message="userProfileSuccess" :dismissible="false" />
                     </section>
 
                     <!-- Company Info Section -->
@@ -1005,7 +1003,7 @@ onMounted(async () => {
                                     <p v-if="errors.opening_days" class="text-sm text-red-600 mt-1">{{ errors.opening_days[0] }}</p>
                                 </div>
                             </fieldset>
-                            <p v-if="companySaveMessages.details && !hasCompanyChanges" role="status" class="mt-3 text-sm text-emerald-700 dark:text-emerald-300">{{ companySaveMessages.details }}</p>
+                            <AppInlineNotice v-if="companySaveMessages.details && !hasCompanyChanges" class="mt-3" :message="companySaveMessages.details" :dismissible="false" />
                             <div class="mt-auto flex justify-end pt-4">
                                 <button
                                     type="button"
@@ -1077,7 +1075,7 @@ onMounted(async () => {
                                     </div>
                                 </div>
                             </fieldset>
-                            <p v-if="companySaveMessages.address && !hasAddressChanges" role="status" class="mt-3 text-sm text-emerald-700 dark:text-emerald-300">{{ companySaveMessages.address }}</p>
+                            <AppInlineNotice v-if="companySaveMessages.address && !hasAddressChanges" class="mt-3" :message="companySaveMessages.address" :dismissible="false" />
                             <div class="mt-auto flex justify-end pt-4">
                                 <button
                                     type="button"
@@ -1260,7 +1258,7 @@ onMounted(async () => {
                                     {{ passwordFormSaving ? 'Atualizando...' : 'Atualizar senha' }}
                                 </button>
 
-                                <p v-if="passwordFormSuccess" class="text-sm font-medium text-emerald-700">{{ passwordFormSuccess }}</p>
+                                <AppInlineNotice v-if="passwordFormSuccess" :message="passwordFormSuccess" :dismissible="false" />
                             </div>
                         </section>
 
@@ -1310,9 +1308,7 @@ onMounted(async () => {
                         </div>
                     </div>
 
-                    <div v-if="clearRecordsSuccess" class="-mt-2 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
-                        <p class="text-sm font-medium text-emerald-700">{{ clearRecordsSuccess }}</p>
-                    </div>
+                    <AppInlineNotice v-if="clearRecordsSuccess" class="-mt-2" :message="clearRecordsSuccess" :dismissible="false" />
                 </div>
             </main>
             

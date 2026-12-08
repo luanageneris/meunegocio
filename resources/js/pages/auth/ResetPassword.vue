@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Link } from '@inertiajs/vue3';
-import logoUrl from '../../../img/icon-logo.svg';
+import logoUrl from '../../../img/icon-logo.png';
 import { Form, Head } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
@@ -51,7 +51,7 @@ const passwordsMatch = computed(
                     :dismissible="false"
                 />
 
-                <Link href="/login" class="block text-center text-sm font-medium text-orange-600 hover:text-orange-700">
+                <Link href="/login" class="block cursor-pointer text-center text-sm font-normal text-gray-600 transition-colors hover:text-gray-800 hover:underline dark:text-muted-foreground dark:hover:text-foreground">
                     Voltar para o login
                 </Link>
             </div>

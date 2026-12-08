@@ -967,7 +967,7 @@ onMounted(fetchData);
 </script>
 
 <template>
-    <div class="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex overflow-x-hidden">
+    <div class="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100 dark:bg-brand-dark flex overflow-x-hidden">
         <Head title="Personalizar - MEU NEGÓCIO" />
         
         <Sidebar active-route="personalizar" />

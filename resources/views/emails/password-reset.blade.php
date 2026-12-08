@@ -9,7 +9,7 @@
     <main style="width: 100%; margin: 0; background: #ffffff;">
         <header style="padding: 14px 16px; background: linear-gradient(135deg, #fb923c, #f59e0b); color: #ffffff;">
             <div style="display: flex; align-items: center; gap: 10px;">
-                <img src="{{ $logoUrl }}" alt="MEU NEGÓCIO" width="42" height="42" style="display: block; width: 42px; height: 42px;" />
+                <img src="{{ $logoUrl }}" alt="MEU NEGÓCIO" width="42" height="42" style="display: block; width: 42px; height: 42px; background: #ffffff; border-radius: 8px; padding: 3px;" />
                 <strong style="font-size: 19px;">MEU NEGÓCIO</strong>
             </div>
         </header>
@@ -29,7 +29,6 @@
             </div>
 
             <p style="margin: 16px 0 0;">Se você não solicitou esta alteração, ignore este e-mail.</p>
-            <p style="margin: 8px 0 0; font-size: 12px; color: #6b7280;">Por segurança, qualquer novo link invalida os links anteriores.</p>
         </section>
     </main>
 </body>

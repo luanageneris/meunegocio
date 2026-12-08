@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PasswordController from '@/actions/App/Http/Controllers/Settings/PasswordController';
 import InputError from '@/components/InputError.vue';
+import AppInlineNotice from '@/components/AppInlineNotice.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { edit } from '@/routes/user-password';
@@ -119,12 +120,11 @@ const isFormValid = computed(() => {
                             leave-active-class="transition ease-in-out"
                             leave-to-class="opacity-0"
                         >
-                            <p
+                            <AppInlineNotice
                                 v-show="recentlySuccessful"
-                                class="text-sm text-neutral-600"
-                            >
-                                Saved.
-                            </p>
+                                message="Senha atualizada."
+                                :dismissible="false"
+                            />
                         </Transition>
                     </div>
                 </Form>

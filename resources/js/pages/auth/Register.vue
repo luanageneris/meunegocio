@@ -3,7 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { ref, onMounted, computed, watch } from 'vue';
 import { useAuth } from '@/composables/useAuth';
 import { useApiUrl } from '@/composables/useApiUrl';
-import logoUrl from '../../../img/icon-logo.svg';
+import logoUrl from '../../../img/icon-logo.png';
 import Footer from '@/components/Footer.vue';
 import AppInlineNotice from '@/components/AppInlineNotice.vue';
 

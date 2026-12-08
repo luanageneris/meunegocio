@@ -5,6 +5,7 @@ import { edit } from '@/routes/profile';
 import { Form, Head, Link, usePage } from '@inertiajs/vue3';
 
 import DeleteUser from '@/components/DeleteUser.vue';
+import AppInlineNotice from '@/components/AppInlineNotice.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -92,13 +93,12 @@ const user = page.props.auth.user;
                             </Link>
                         </p>
 
-                        <div
+                        <AppInlineNotice
                             v-if="status === 'verification-link-sent'"
-                            class="mt-2 text-sm font-medium text-green-600"
-                        >
-                            A new verification link has been sent to your email
-                            address.
-                        </div>
+                            class="mt-2"
+                            message="Um novo link de verificação foi enviado para seu e-mail."
+                            :dismissible="false"
+                        />
                     </div>
 
                     <div class="flex items-center gap-4">
@@ -114,12 +114,11 @@ const user = page.props.auth.user;
                             leave-active-class="transition ease-in-out"
                             leave-to-class="opacity-0"
                         >
-                            <p
+                            <AppInlineNotice
                                 v-show="recentlySuccessful"
-                                class="text-sm text-neutral-600"
-                            >
-                                Saved.
-                            </p>
+                                message="Dados salvos."
+                                :dismissible="false"
+                            />
                         </Transition>
                     </div>
                 </Form>
@@ -201,12 +200,11 @@ const user = page.props.auth.user;
                                 leave-active-class="transition ease-in-out"
                                 leave-to-class="opacity-0"
                             >
-                                <p
+                                <AppInlineNotice
                                     v-show="recentlySuccessful"
-                                    class="text-sm text-neutral-600"
-                                >
-                                    Saved.
-                                </p>
+                                    message="Senha atualizada."
+                                    :dismissible="false"
+                                />
                             </Transition>
                         </div>
                     </Form>

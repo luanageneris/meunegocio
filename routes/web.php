@@ -21,10 +21,8 @@ Route::get('/auth/csrf-token', function () {
     ])->header('Cache-Control', 'no-store, private');
 })->name('auth.csrf-token');
 
-Route::get('/email-logo.svg', fn () => response()->file(
-    resource_path('img/icon-logo.svg'),
-    ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'public, max-age=86400'],
-))->name('email.logo');
+// Legacy URL kept for already-sent emails; the asset is now a static public file.
+Route::redirect('/email-logo.svg', '/images/logo/email-logo.png', 301)->name('email.logo');
 
 Route::redirect('/register', '/login');
 Route::redirect('/registre-se', '/login');
