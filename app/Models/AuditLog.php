@@ -74,6 +74,7 @@ class AuditLog extends Model
             'restore' => 'Restaurado',
             'login' => 'Login realizado',
             'login_failed' => 'Falha no login',
+            'access_denied' => 'Acesso negado',
             default => ucfirst($this->action),
         };
     }

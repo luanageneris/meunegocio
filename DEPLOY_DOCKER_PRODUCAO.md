@@ -157,6 +157,13 @@ O entrypoint de producao ja executa:
 - php artisan route:cache
 - php artisan view:cache
 
+Configure o transporte SMTP e `MAIL_SECURITY_EMAIL` no ambiente de producao
+para receber alertas de acesso a arquivos sensiveis. O primeiro alerta e enviado
+apos a resposta e repeticoes do mesmo IP e tipo de arquivo sao limitadas por
+10 minutos; use cache compartilhado entre instancias. Pedidos bloqueados antes
+de chegar ao Nginx/Laravel, por exemplo por firewall ou CDN, nao geram e-mail:
+monitore tambem os logs dessas camadas.
+
 ## 6) Hardening aplicado
 
 - Banco sem porta publicada no host

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\DetectSensitiveFileProbes;
 use App\Http\Middleware\EnsureCompanyIsolation;
 use App\Http\Middleware\EnsureMasterAdminAccess;
 use App\Http\Middleware\EnsureSessionIsActive;
@@ -8,6 +9,7 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogoutBeforePasswordReset;
 use App\Http\Middleware\PreventAuthenticatedPageCache;
+use App\Http\Middleware\RecordDeniedAccess;
 use App\Http\Middleware\SetSecurityHeaders;
 use App\Http\Middleware\TrackChanges;
 use App\Http\Middleware\TranslateApiErrorMessages;
@@ -26,7 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(DetectSensitiveFileProbes::class);
         $middleware->statefulApi();
+        $middleware->append(RecordDeniedAccess::class);
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 

@@ -221,6 +221,7 @@ class HistoryController extends Controller
             'restore' => "Restaurou {$modelLabel} {$entityId}",
             'login' => "Login realizado por {$modelLabel} {$entityId}",
             'login_failed' => "Tentativa de login sem sucesso em {$modelLabel} {$entityId}",
+            'access_denied' => "Tentativa de acesso negada para {$modelLabel} {$entityId}",
             default => "Executou ação em {$modelLabel} {$entityId}",
         };
     }

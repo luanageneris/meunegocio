@@ -102,6 +102,8 @@ Ajuste o caminho do PHP (ex.: `/usr/bin/php8.4`) conforme o servidor. O cron da 
 
 Variaveis de e-mail necessarias no `.env`: `MAIL_MAILER=smtp`, `MAIL_SCHEME=smtps`, `MAIL_HOST=smtp.hostinger.com`, `MAIL_PORT=465`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `APP_TIMEZONE`.
 
+Alertas de tentativas de acesso a `.env` e variantes, `.git`, `.aws/credentials`, `credentials.json` e `wp-config.php` são enviados para `MAIL_SECURITY_EMAIL` (por padrão, `luanacarvalhomesquita@gmail.com`). O primeiro alerta é enviado após a resposta; repetidos para o mesmo IP e tipo de arquivo são limitados a um a cada 10 minutos. Configure SMTP e um cache compartilhado entre processos. Tentativas bloqueadas por firewall, CDN ou pelo servidor antes de chegar ao Laravel não geram esse alerta; monitore também os logs dessas camadas.
+
 Teste: `php artisan schedule:list` e `php artisan notifications:send-reminders --channel=daily --force --ignore-history --user_email=SEU_EMAIL`.
 
 ## 7) Atualizacao de versao

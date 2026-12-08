@@ -39,6 +39,7 @@ const isDeletingUser = ref(false);
 const editingUserId = ref<number | null>(null);
 const isSavingEdit = ref(false);
 const editForm = ref({ name: '', email: '' });
+const usersSection = ref<HTMLElement | null>(null);
 const showPassword = ref(false);
 const showCreateForm = ref(false);
 const form = ref({
@@ -81,9 +82,18 @@ const formatDate = (value: string | null) => {
     });
 };
 
-const startEditingUser = (user: { id: number; name: string; email: string }) => {
+const startEditingUser = async (user: { id: number; name: string; email: string }) => {
     editingUserId.value = user.id;
     editForm.value = { name: user.name, email: user.email };
+    await nextTick();
+
+    if (editingUserId.value !== user.id) return;
+    const inputs = usersSection.value?.querySelectorAll<HTMLInputElement>('[data-edit-name]');
+    const input = inputs && Array.from(inputs).find((element) => element.getClientRects().length > 0);
+    if (input) {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+    }
 };
 
 const cancelEditingUser = () => {
@@ -92,10 +102,31 @@ const cancelEditingUser = () => {
     editForm.value = { name: '', email: '' };
 };
 
+const handleEditEscape = (event: KeyboardEvent, userId: number) => {
+    if (editingUserId.value !== userId) return;
+    event.preventDefault();
+    cancelEditingUser();
+};
+
 const saveUser = async () => {
     if (editingUserId.value === null || isSavingEdit.value) return;
     if (!editForm.value.name.trim() || !editForm.value.email.trim()) {
         toast.error('Dados incompletos', { description: 'Preencha nome e e-mail.' });
+        return;
+    }
+
+    const user = users.value.find((item) => item.id === editingUserId.value);
+    if (!user) {
+        toast.error('Erro ao atualizar acesso', { description: 'Usuário não encontrado. Atualize a página e tente novamente.' });
+        return;
+    }
+
+    if (
+        editForm.value.name.trim() === user.name.trim()
+        && editForm.value.email.trim().toLowerCase() === user.email.trim().toLowerCase()
+    ) {
+        cancelEditingUser();
+        toast.success('Nenhuma alteração para aplicar');
         return;
     }
 
@@ -112,10 +143,12 @@ const saveUser = async () => {
             throw new Error(payload.errors?.name?.[0] || payload.errors?.email?.[0] || payload.message || 'Não foi possível atualizar o acesso.');
         }
 
-        const user = users.value.find((item) => item.id === editingUserId.value);
-        if (user) {
-            if (generatedPassword.value?.userEmail === user.email) generatedPassword.value = null;
-            Object.assign(user, payload.data);
+        const updatedUser = users.value.find((item) => item.id === editingUserId.value);
+        if (updatedUser) {
+            if (generatedPassword.value?.userEmail === updatedUser.email) generatedPassword.value = null;
+            Object.assign(updatedUser, payload.data);
+        } else {
+            await fetchUsers();
         }
         editingUserId.value = null;
         editForm.value = { name: '', email: '' };
@@ -463,7 +496,7 @@ onMounted(async () => {
                         </div>
                     </section>
 
-                    <section class="overflow-hidden rounded-xl border border-blue-200/70 bg-white p-3 not-dark:shadow-lg sm:p-6 dark:border-border dark:bg-card dark:shadow-none">
+                    <section ref="usersSection" class="overflow-hidden rounded-xl border border-blue-200/70 bg-white p-3 not-dark:shadow-lg sm:p-6 dark:border-border dark:bg-card dark:shadow-none">
                         <div class="flex items-center justify-between gap-3">
                             <div>
                                 <p class="text-xs uppercase tracking-wide text-orange-500 dark:text-amber-300 font-semibold">Acessos cadastrados</p>
@@ -517,15 +550,15 @@ onMounted(async () => {
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-amber-100 dark:divide-border bg-white dark:bg-card">
-                                        <tr v-for="user in users" :key="user.id" class="align-top">
+                                        <tr v-for="user in users" :key="user.id" class="align-top" @keydown.esc="handleEditEscape($event, user.id)">
                                             <td class="px-4 py-3 font-medium text-gray-800 dark:text-slate-100">
                                                 <AuthInput
                                                     v-if="editingUserId === user.id"
                                                     v-model="editForm.name"
+                                                    data-edit-name
                                                     aria-label="Nome"
                                                     :disabled="isSavingEdit"
                                                     @keydown.enter.prevent="saveUser"
-                                                    @keydown.esc.prevent="cancelEditingUser"
                                                 />
                                                 <span v-else>{{ user.name }}</span>
                                                 <span v-if="user.is_master_admin" class="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] uppercase text-emerald-700">Master</span>
@@ -534,13 +567,12 @@ onMounted(async () => {
                                                 <AuthInput
                                                     v-if="editingUserId === user.id && !user.is_master_admin"
                                                     v-model="editForm.email"
-                                                    :type="isPrivacyMode ? 'password' : 'email'"
+                                                    type="email"
                                                     inputmode="email"
                                                     autocomplete="off"
                                                     aria-label="E-mail"
                                                     :disabled="isSavingEdit"
                                                     @keydown.enter.prevent="saveUser"
-                                                    @keydown.esc.prevent="cancelEditingUser"
                                                 />
                                                 <SensitiveValue v-else :value="user.email" />
                                             </td>
@@ -605,16 +637,16 @@ onMounted(async () => {
                                 <div v-if="users.length === 0" class="text-center py-6 text-sm text-gray-500 dark:text-slate-400">
                                     Nenhum usuário cadastrado até o momento.
                                 </div>
-                                <div v-for="user in users" :key="user.id" class="rounded-lg border border-amber-100 dark:border-border not-dark:bg-white dark:bg-background p-4">
+                                <div v-for="user in users" :key="user.id" class="rounded-lg border not-dark:border-slate-200 dark:border-slate-600/70 not-dark:bg-white dark:bg-card p-4 transition duration-200 not-dark:hover:border-slate-300 hover:shadow-sm dark:hover:border-slate-400/70" @keydown.esc="handleEditEscape($event, user.id)">
                                     <div class="flex items-start justify-between gap-2 mb-3">
                                         <div class="min-w-0 flex-1">
                                             <AuthInput
                                                 v-if="editingUserId === user.id"
                                                 v-model="editForm.name"
+                                                data-edit-name
                                                 aria-label="Nome"
                                                 :disabled="isSavingEdit"
                                                 @keydown.enter.prevent="saveUser"
-                                                @keydown.esc.prevent="cancelEditingUser"
                                             />
                                             <p v-else class="text-sm font-semibold text-gray-900 dark:text-slate-100">{{ user.name }}</p>
                                         </div>
@@ -623,7 +655,7 @@ onMounted(async () => {
                                     <div class="space-y-2 mb-3 text-sm">
                                         <label v-if="editingUserId === user.id && !user.is_master_admin" class="block text-gray-600 dark:text-slate-300">
                                             <span class="mb-1 block font-medium text-gray-700 dark:text-slate-200">E-mail</span>
-                                            <AuthInput v-model="editForm.email" :type="isPrivacyMode ? 'password' : 'email'" inputmode="email" autocomplete="off" :disabled="isSavingEdit" @keydown.enter.prevent="saveUser" @keydown.esc.prevent="cancelEditingUser" />
+                                            <AuthInput v-model="editForm.email" type="email" inputmode="email" autocomplete="off" :disabled="isSavingEdit" @keydown.enter.prevent="saveUser" />
                                         </label>
                                         <p v-else class="text-gray-600 dark:text-slate-300">
                                             <span class="font-medium text-gray-700 dark:text-slate-200">E-mail:</span> <SensitiveValue :value="user.email" />

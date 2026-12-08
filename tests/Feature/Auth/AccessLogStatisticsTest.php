@@ -64,6 +64,15 @@ test('access log endpoints are restricted to the master administrator', function
     }
 });
 
+test('access log page receives the configured security alert recipient', function () {
+    config(['mail.security_email' => 'seguranca@example.test']);
+    $master = User::factory()->root()->create(['email' => User::MASTER_ADMIN_EMAIL]);
+
+    $this->actingAs($master, 'web')->get('/admin/access-logs')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('AccessLogs')->where('securityAlertEmail', 'seguranca@example.test'));
+});
+
 test('listing and xlsx export use the same access events and store formulas as text', function () {
     $master = User::factory()->root()->create(['email' => 'admin@meunegocio.cloud']);
     $user = User::factory()->create(['name' => '=1+1']);
@@ -99,4 +108,113 @@ test('listing and xlsx export use the same access events and store formulas as t
     } finally {
         unlink($file);
     }
+});
+
+test('failure filter applies before pagination and to the excel export', function () {
+    $master = User::factory()->root()->create(['email' => User::MASTER_ADMIN_EMAIL]);
+    $user = User::factory()->create();
+    for ($i = 0; $i < 21; $i++) {
+        createAccessAudit($user, 'login_failed', '2026-03-01 10:00:00');
+    }
+    createAccessAudit($user, 'login', '2026-03-01 11:00:00');
+    createAccessAudit($user, 'access_denied', '2026-03-01 12:00:00');
+    $this->actingAs($master, 'web');
+
+    $this->getJson('/api/admin/access-logs?status=failed')
+        ->assertOk()->assertJsonCount(20, 'data')
+        ->assertJsonPath('pagination.total', 21)
+        ->assertJsonPath('pagination.last_page', 2)
+        ->assertJsonPath('data.0.status', 'failed');
+    $this->getJson('/api/admin/access-logs?status=failed&page=2')
+        ->assertOk()->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.status', 'failed');
+    $this->getJson('/api/admin/access-logs?status=invalid')->assertUnprocessable();
+    $this->getJson('/api/admin/access-logs/export?status=invalid')->assertUnprocessable();
+
+    $response = $this->get('/api/admin/access-logs/export?status=failed')->assertOk();
+    $file = tempnam(sys_get_temp_dir(), 'failed-logs-');
+    try {
+        file_put_contents($file, $response->streamedContent());
+        $spreadsheet = IOFactory::createReader('Xlsx')->load($file);
+        $sheet = $spreadsheet->getActiveSheet();
+        expect($sheet->getHighestRow())->toBe(22)
+            ->and($sheet->getCell('D2')->getValue())->toBe('Falha')
+            ->and($sheet->getCell('D22')->getValue())->toBe('Falha');
+        $spreadsheet->disconnectWorksheets();
+    } finally {
+        unlink($file);
+    }
+});
+
+test('denied web redirects and api requests are recorded without request data', function () {
+    $master = User::factory()->root()->create(['email' => User::MASTER_ADMIN_EMAIL]);
+    $user = User::factory()->create();
+    $this->actingAs($user, 'web');
+
+    $this->get('/admin/usuarios?token=segredo')->assertRedirect('/dashboard');
+    $this->postJson("/api/auth/impersonate/{$master->id}?token=segredo", ['password' => 'segredo'])
+        ->assertForbidden();
+
+    $logs = AuditLog::query()->where('action', 'access_denied')->orderBy('id')->get();
+    expect($logs)->toHaveCount(2)
+        ->and($logs[0]->endpoint)->toBe('admin/usuarios')
+        ->and($logs[0]->new_values)->toBe(['method' => 'GET'])
+        ->and($logs[1]->endpoint)->toBe('api/auth/impersonate/{user}')
+        ->and($logs[1]->new_values)->toBe(['method' => 'POST'])
+        ->and($logs[1]->company_id)->toBe($user->company_id)
+        ->and($logs[1]->user_id)->toBe($user->id);
+
+    $this->actingAs($master, 'sanctum')->getJson('/api/admin/access-logs')
+        ->assertOk()
+        ->assertJsonPath('data.0.status', 'denied')
+        ->assertJsonPath('data.0.method', 'POST')
+        ->assertJsonPath('data.0.endpoint', 'api/auth/impersonate/{user}')
+        ->assertJsonPath('data.1.status', 'denied');
+
+    $this->getJson('/api/admin/access-logs/statistics')->assertOk()
+        ->assertJsonPath('data.daily.0.count', 2);
+
+    $response = $this->get('/api/admin/access-logs/export')->assertOk();
+    $file = tempnam(sys_get_temp_dir(), 'denied-logs-');
+    try {
+        file_put_contents($file, $response->streamedContent());
+        $spreadsheet = IOFactory::createReader('Xlsx')->load($file);
+        $sheet = $spreadsheet->getActiveSheet();
+        expect($sheet->getCell('D2')->getValue())->toBe('Acesso negado')
+            ->and($sheet->getCell('F2')->getValue())->toBe('POST')
+            ->and($sheet->getCell('G2')->getValue())->toBe('api/auth/impersonate/{user}');
+        $spreadsheet->disconnectWorksheets();
+    } finally {
+        unlink($file);
+    }
+});
+
+test('denials for users without a company are recorded but anonymous requests are not attributed', function () {
+    $user = User::factory()->create(['company_id' => null]);
+
+    $this->getJson('/api/admin/users')->assertUnauthorized();
+    $this->assertDatabaseCount('audit_logs', 0);
+
+    $this->actingAs($user, 'web')->getJson('/api/admin/users')->assertForbidden();
+    $this->assertDatabaseHas('audit_logs', [
+        'company_id' => null,
+        'user_id' => $user->id,
+        'action' => 'access_denied',
+        'endpoint' => 'api/admin/users',
+    ]);
+});
+
+test('authorization exceptions from controllers are recorded', function () {
+    $master = User::factory()->root()->create(['email' => User::MASTER_ADMIN_EMAIL]);
+    $otherRoot = User::factory()->root()->create();
+
+    $this->actingAs($master, 'web')->postJson("/api/admin/users/{$otherRoot->id}/reset-password")
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('audit_logs', [
+        'company_id' => $master->company_id,
+        'user_id' => $master->id,
+        'action' => 'access_denied',
+        'endpoint' => 'api/admin/users/{user}/reset-password',
+    ]);
 });

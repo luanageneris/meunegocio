@@ -9,6 +9,9 @@
 
     RewriteEngine On
 
+    # Route sensitive-file probes through Laravel for blocking and alerting.
+    RewriteRule "(^|/)(\.env(\.[^/]+)?(/|$)|\.git(/|$)|\.aws/credentials(/|$)|credentials\.json(/|$)|wp-config\.php(/|$))" index.php [L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

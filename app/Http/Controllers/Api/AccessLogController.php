@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -15,12 +16,22 @@ class AccessLogController extends Controller
 {
     private function accessLogs(): Builder
     {
-        return AuditLog::query()->whereIn('action', ['login', 'login_failed']);
+        return AuditLog::query()->whereIn('action', ['login', 'login_failed', 'access_denied']);
     }
 
-    public function index(): JsonResponse
+    private function filteredAccessLogs(Request $request): Builder
     {
-        $logs = $this->accessLogs()->with('user:id,name,email')
+        $validated = $request->validate(['status' => ['sometimes', 'in:failed']]);
+
+        return $this->accessLogs()->when(
+            ($validated['status'] ?? null) === 'failed',
+            fn (Builder $query) => $query->where('action', 'login_failed'),
+        );
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $logs = $this->filteredAccessLogs($request)->with('user:id,name,email')
             ->orderByDesc('created_at')->orderByDesc('id')->paginate(20);
 
         return response()->json([
@@ -68,27 +79,35 @@ class AccessLogController extends Controller
         return response()->json(['data' => ['daily' => $daily, 'monthly' => $monthly]]);
     }
 
-    public function export(): StreamedResponse
+    public function export(Request $request): StreamedResponse
     {
-        return response()->streamDownload(function (): void {
+        $logs = $this->filteredAccessLogs($request)->with('user:id,name,email')
+            ->orderByDesc('created_at')->orderByDesc('id');
+
+        return response()->streamDownload(function () use ($logs): void {
             $spreadsheet = new Spreadsheet();
             try {
                 $sheet = $spreadsheet->getActiveSheet();
                 $sheet->setTitle('Logs de acesso');
-                $sheet->fromArray(['Usuário', 'E-mail', 'IP', 'Status', 'Data/Hora (UTC)'], null, 'A1');
-                $sheet->getStyle('A1:E1')->getFont()->setBold(true);
+                $sheet->fromArray(['Usuário', 'E-mail', 'IP', 'Status', 'Data/Hora (UTC)', 'Método', 'Rota'], null, 'A1');
+                $sheet->getStyle('A1:G1')->getFont()->setBold(true);
 
                 $rowNumber = 2;
-                foreach ($this->accessLogs()->with('user:id,name,email')->orderByDesc('created_at')->orderByDesc('id')->lazy() as $log) {
+                foreach ($logs->lazy() as $log) {
                     $row = $this->presentLog($log);
-                    $values = [$row['user_name'], $row['user_email'], $row['ip_address'], $row['status'] === 'success' ? 'Sucesso' : 'Falha', $log->created_at->format('d/m/Y H:i:s')];
+                    $status = match ($row['status']) {
+                        'success' => 'Sucesso',
+                        'denied' => 'Acesso negado',
+                        default => 'Falha',
+                    };
+                    $values = [$row['user_name'], $row['user_email'], $row['ip_address'], $status, $log->created_at->format('d/m/Y H:i:s'), $row['method'] ?? '', $row['endpoint'] ?? ''];
                     foreach ($values as $index => $value) {
                         $sheet->setCellValueExplicit(chr(65 + $index).$rowNumber, (string) $value, DataType::TYPE_STRING);
                     }
                     $rowNumber++;
                 }
 
-                foreach (['A' => 28, 'B' => 36, 'C' => 20, 'D' => 14, 'E' => 23] as $column => $width) {
+                foreach (['A' => 28, 'B' => 36, 'C' => 20, 'D' => 18, 'E' => 23, 'F' => 12, 'G' => 42] as $column => $width) {
                     $sheet->getColumnDimension($column)->setWidth($width);
                 }
                 (new Xlsx($spreadsheet))->save('php://output');
@@ -106,7 +125,13 @@ class AccessLogController extends Controller
             'user_name' => $log->user?->name ?? 'Usuário removido',
             'user_email' => $log->user?->email ?? '',
             'ip_address' => $log->ip_address ?? '',
-            'status' => $log->action === 'login' ? 'success' : 'failed',
+            'status' => match ($log->action) {
+                'login' => 'success',
+                'access_denied' => 'denied',
+                default => 'failed',
+            },
+            'method' => $log->action === 'access_denied' ? ($log->new_values['method'] ?? null) : null,
+            'endpoint' => $log->action === 'access_denied' ? $log->endpoint : null,
             'attempted_at' => $log->created_at->toISOString(),
         ];
     }

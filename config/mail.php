@@ -125,5 +125,6 @@ return [
     */
 
     'support_email' => env('MAIL_SUPPORT_EMAIL', 'luanacarvalhomesquita@gmail.com'),
+    'security_email' => env('MAIL_SECURITY_EMAIL', 'luanacarvalhomesquita@gmail.com'),
 
 ];

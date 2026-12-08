@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Route sensitive-file probes through Laravel for blocking and alerting.
+    RewriteRule "(^|/)(\.env(\.[^/]+)?(/|$)|\.git(/|$)|\.aws/credentials(/|$)|credentials\.json(/|$)|wp-config\.php(/|$))" public/index.php [L,NC]
+
     # Serve public assets when the host root is the project root.
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(build|storage|images|licenses)/(.*)$ public/$1/$2 [L]

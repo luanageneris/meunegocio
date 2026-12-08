@@ -13,6 +13,7 @@ class EnsureMasterAdminAccess
         $user = $request->user();
 
         if (!$user || !$user->isMasterAdmin()) {
+            $request->attributes->set('access_denied', true);
             if (!$request->expectsJson() && !$request->is('api/*')) {
                 return redirect('/dashboard');
             }

@@ -5,7 +5,7 @@ import { usePrivacy } from '@/composables/usePrivacy';
 import type { AppPageProps } from '@/types';
 import { usePage } from '@inertiajs/vue3';
 import logoUrl from '../../img/icon-logo.png';
-import { Eye, EyeOff } from 'lucide-vue-next';
+import { Eye, EyeOff, LoaderCircle } from 'lucide-vue-next';
 
 const props = defineProps<{
     activeRoute?: string;
@@ -16,7 +16,6 @@ const page = usePage<AppPageProps>();
 const { isPrivacyMode, togglePrivacy } = usePrivacy();
 const isOpen = ref(true);
 const showMobileNav = ref(true);
-const showLogoutModal = ref(false);
 
 const isShortcutRoute = computed(() => ['dashboard', 'registros'].includes(props.activeRoute ?? ''));
 
@@ -30,20 +29,6 @@ const isTypingTarget = (target: EventTarget | null): boolean => {
 };
 
 const handleGlobalKeydown = (event: KeyboardEvent) => {
-    if (showLogoutModal.value) {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            handleLogout();
-            return;
-        }
-
-        if (event.key === 'Escape') {
-            event.preventDefault();
-            showLogoutModal.value = false;
-            return;
-        }
-    }
-
     if (!isShortcutRoute.value || isTypingTarget(event.target) || event.repeat) {
         return;
     }
@@ -100,7 +85,7 @@ const menuItems = computed<MenuItem[]>(() => {
     if (isMasterRootUser.value) {
         return [
             { name: 'Controle de Acesso', icon: 'shield', route: '/admin/usuarios', key: 'admin-usuarios' },
-            { name: 'Logs de Acesso', icon: 'lock', route: '/admin/access-logs', key: 'admin-access-logs' },
+            { name: 'Registros de Acesso', icon: 'lock', route: '/admin/access-logs', key: 'admin-access-logs' },
         ];
     }
 
@@ -137,41 +122,6 @@ const handleMenuClick = (event: MouseEvent, item: MenuItem) => {
     navigatingTo.value = item.key;
 };
 
-const handleLogout = async () => {
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-
-    try {
-        // Prioritize Fortify web logout to fully terminate session/cookies.
-        await fetch('/logout', {
-            method: 'POST',
-            credentials: 'include',
-            headers: {
-                'Accept': 'application/json',
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-        });
-
-        // Best-effort API token cleanup for Sanctum tokens.
-        await fetch('/api/auth/logout', {
-            method: 'POST',
-            credentials: 'include',
-            headers: {
-                'Accept': 'application/json',
-                'Authorization': `Bearer ${auth.token.value}`,
-                'X-CSRF-TOKEN': csrfToken,
-            },
-        }).catch(() => null);
-
-        auth.logout();
-        window.location.href = '/login';
-    } catch (error) {
-        console.error('Erro ao fazer logout:', error);
-        auth.logout();
-        window.location.href = '/login';
-    }
-};
-
 const toggleMobileNav = () => {
     showMobileNav.value = !showMobileNav.value;
     localStorage.setItem('mobileNavVisible', showMobileNav.value ? 'true' : 'false');
@@ -201,8 +151,8 @@ const toggleMobileNav = () => {
                         Meu Negócio
                     </p>
                     <div class="flex items-center justify-center my-4">
-                        <div class="w-20 h-20 rounded-full bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center shadow-lg">
-                            <img :src="logoUrl" alt="Logo" class="w-12 h-12" />
+                        <div class="w-20 h-20 rounded-full border border-orange-200 bg-amber-50 flex items-center justify-center shadow-sm">
+                            <img :src="logoUrl" alt="MEU NEGÓCIO" class="w-16 h-16 object-contain" />
                         </div>
                     </div>
                     <p class="text-center text-gray-800 font-semibold text-md">
@@ -218,16 +168,21 @@ const toggleMobileNav = () => {
                         :href="item.route"
                         @click="handleMenuClick($event, item)"
                         :aria-disabled="isItemDisabled(item)"
+                        :aria-current="props.activeRoute === item.key ? 'page' : undefined"
+                        :aria-busy="navigatingTo === item.key"
                         :class="[
-                            'flex items-center gap-3 px-6 py-3 transition-all duration-200',
-                            isItemActive(item)
+                            'flex items-center gap-3 px-6 py-3 transition-all duration-200 motion-safe:active:scale-[0.98]',
+                            props.activeRoute === item.key
                                 ? 'bg-gradient-to-r from-orange-400 to-amber-500 text-white font-semibold shadow-md'
-                                : 'text-gray-700 hover:bg-orange-50',
+                                : navigatingTo === item.key
+                                    ? 'bg-amber-100 text-orange-800 font-semibold dark:bg-orange-500/15 dark:text-orange-200'
+                                    : 'text-gray-700 hover:bg-orange-50',
                             isItemDisabled(item) ? 'cursor-not-allowed opacity-90 pointer-events-none' : ''
                         ]"
                     >
                         <!-- Icon -->
-                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <LoaderCircle v-if="navigatingTo === item.key" class="w-5 h-5 flex-shrink-0 animate-spin" aria-hidden="true" />
+                        <svg v-else class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <!-- Dashboard -->
                             <path v-if="item.icon === 'dashboard'" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                             
@@ -278,18 +233,6 @@ const toggleMobileNav = () => {
                     </button>
                 </div>
 
-                <!-- Logout Button -->
-                <div class="p-4 border-t border-gray-200">
-                    <button
-                        @click="showLogoutModal = true"
-                        class="flex items-center gap-3 w-full px-6 py-3 text-gray-700 hover:bg-orange-50 rounded-lg transition-all duration-200 cursor-pointer"
-                    >
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                        </svg>
-                        <span>Sair</span>
-                    </button>
-                </div>
             </div>
         </aside>
 
@@ -359,29 +302,5 @@ const toggleMobileNav = () => {
                 />
             </svg>
         </button>
-    <!-- Logout Confirmation Modal -->
-    <Teleport to="body">
-        <div v-if="showLogoutModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-            <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4">
-                <h2 class="text-lg font-semibold text-gray-800 dark:text-white mb-2">Sair da conta</h2>
-                <p class="text-gray-600 text-sm mb-6">Tem certeza que deseja sair?</p>
-                <div class="flex gap-3 justify-end">
-                    <button
-                        @click="showLogoutModal = false"
-                        class="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition cursor-pointer"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        @click="handleLogout"
-                        class="px-4 py-2 text-sm text-white bg-red-500 hover:bg-red-600 rounded-lg transition cursor-pointer"
-                    >
-                        Sair
-                    </button>
-                </div>
-            </div>
-        </div>
-    </Teleport>
-
     </div>
 </template>
