@@ -13,7 +13,7 @@ use Laravel\Fortify\Features;
 test('login screen can be rendered', function () {
     $response = $this->get(route('login'));
 
-    $response->assertStatus(200);
+    $response->assertStatus(200)->assertSee('<html lang="pt-BR"', false);
 });
 
 test('login csrf token can be renewed after an idle form', function () {

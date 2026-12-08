@@ -7,7 +7,10 @@
 
     # Serve public assets when the host root is the project root.
     RewriteCond %{REQUEST_URI} !^/public/
-    RewriteRule ^(build|storage)/(.*)$ public/$1/$2 [L]
+    RewriteRule ^(build|storage|images|licenses)/(.*)$ public/$1/$2 [L]
+
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(favicon\.ico|favicon-(16x16|32x32|192x192|512x512)\.png|apple-touch-icon\.png|site\.webmanifest|robots\.txt|sitemap\.xml)$ public/$1 [L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
@@ -21,4 +24,8 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^ public/index.php [L]
+</IfModule>
+
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
 </IfModule>

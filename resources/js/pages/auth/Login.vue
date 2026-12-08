@@ -449,18 +449,29 @@ onBeforeUnmount(() => {
 
         <form @submit.prevent="handleEmailLogin" class="space-y-2 md:space-y-4">
             <div>
+                <label
+                    for="email"
+                    class="mb-1 block text-sm font-medium text-gray-700 dark:text-foreground"
+                >
+                    E-mail
+                </label>
                 <AuthInput
                     id="email"
                     name="email"
                     v-model="email"
                     type="email"
                     autocomplete="email"
-                    aria-label="E-mail"
                     placeholder="seu@email.com"
                 />
             </div>
 
             <div>
+                <label
+                    for="password"
+                    class="mb-1 block text-sm font-medium text-gray-700 dark:text-foreground"
+                >
+                    Senha
+                </label>
                 <div class="relative">
                     <input
                         id="password"
@@ -468,18 +479,23 @@ onBeforeUnmount(() => {
                         v-model="password"
                         :type="showPassword ? 'text' : 'password'"
                         autocomplete="current-password"
-                        aria-label="Senha"
                         class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 pr-12 text-gray-800 shadow-sm transition outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-200 md:py-3 dark:border-border dark:bg-input dark:text-foreground"
                         placeholder="••••••••"
                     />
                     <button
                         type="button"
                         @click="showPassword = !showPassword"
-                        class="absolute inset-y-0 right-3 flex cursor-pointer items-center text-gray-500 hover:text-gray-700 dark:text-muted-foreground dark:hover:text-foreground"
-                        aria-label="Mostrar ou ocultar senha"
+                        class="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center text-gray-500 hover:text-gray-700 dark:text-muted-foreground dark:hover:text-foreground"
+                        :aria-label="
+                            showPassword ? 'Ocultar senha' : 'Mostrar senha'
+                        "
                     >
-                        <EyeOff v-if="showPassword" class="h-5 w-5" />
-                        <Eye v-else class="h-5 w-5" />
+                        <EyeOff
+                            v-if="showPassword"
+                            class="h-5 w-5"
+                            aria-hidden="true"
+                        />
+                        <Eye v-else class="h-5 w-5" aria-hidden="true" />
                     </button>
                 </div>
             </div>

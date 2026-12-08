@@ -20,11 +20,23 @@ const props = defineProps<{
 }>();
 
 const email = ref('');
+const emailTouched = ref(false);
 const returnEmail = ref('');
 const prefillError = ref('');
 const validEmail = computed(() =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()),
 );
+const emailError = computed(() => {
+    if (!emailTouched.value || validEmail.value) return '';
+    return email.value.trim()
+        ? 'Informe um e-mail válido.'
+        : 'Informe seu e-mail.';
+});
+
+const handleRecoverySuccess = () => {
+    email.value = '';
+    emailTouched.value = false;
+};
 
 const rememberLoginEmail = () => {
     returnEmail.value =
@@ -119,22 +131,39 @@ onMounted(() => {
                 method="post"
                 :reset-on-success="['email']"
                 @before="rememberLoginEmail"
-                @success="email = ''"
+                @success="handleRecoverySuccess"
                 v-slot="{ errors, processing }"
             >
                 <div class="grid gap-2">
+                    <label
+                        for="email"
+                        class="block text-sm font-medium text-gray-700 dark:text-foreground"
+                    >
+                        E-mail
+                    </label>
                     <AuthInput
                         id="email"
                         type="email"
                         name="email"
                         v-model="email"
-                        aria-label="E-mail"
                         required
                         autocomplete="email"
-                        autofocus
                         placeholder="seu@email.com"
+                        :aria-invalid="
+                            errors.email || emailError ? 'true' : undefined
+                        "
+                        :aria-describedby="
+                            errors.email || emailError
+                                ? 'recovery-email-error'
+                                : undefined
+                        "
+                        @blur="emailTouched = true"
                     />
-                    <InputError :message="errors.email" />
+                    <InputError
+                        id="recovery-email-error"
+                        role="alert"
+                        :message="errors.email || emailError"
+                    />
                 </div>
 
                 <AuthPrimaryButton

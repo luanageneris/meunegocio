@@ -14,6 +14,12 @@ Importante para o seu cenario atual:
 
 - O servidor Hostinger nao tem `npm`.
 - O build do frontend deve ser feito no GitHub Actions (CI), nao no servidor.
+- Quando o document root e a raiz do projeto, o `.htaccess` da raiz encaminha
+  os arquivos publicos para `public/`, incluindo logos, favicon e manifest.
+  Nao remova essas regras ao atualizar o deploy.
+- O workflow verifica as URLs publicas das logos, icones e manifest depois do
+  deploy. Uma pagina de login carregada nao garante que as imagens estejam
+  acessiveis; falhas nessas verificacoes deixam o workflow vermelho.
 
 ---
 

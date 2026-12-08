@@ -16,7 +16,7 @@ use Symfony\Component\Mailer\Exception\TransportException;
 test('reset password link screen can be rendered', function () {
     $response = $this->get(route('password.request'));
 
-    $response->assertStatus(200);
+    $response->assertStatus(200)->assertSee('<html lang="pt-BR"', false);
 });
 
 test('reset password link can be requested', function () {

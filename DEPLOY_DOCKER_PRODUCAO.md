@@ -110,6 +110,12 @@ o padding responsivo e os links externos abaixo dele nas duas paginas. O compone
 em todos os tamanhos de tela, conforme o tema manual ou do sistema.
 O seletor de tema esta disponivel nas duas paginas. Os tooltips usam
 `AppTooltip.vue`, com texto compacto e atraso de 500 ms no hover.
+O idioma do documento e `pt-BR`, de acordo com o conteudo predominante da
+interface, independentemente do locale usado para mensagens do Laravel. Login
+e recuperacao mantem rotulos visiveis associados aos campos; a recuperacao
+associa eventuais erros ao e-mail para tecnologias assistivas.
+O layout de autenticacao tambem fornece indicador de foco visivel por teclado
+em ambos os temas; preserve o contraste ao alterar as cores desse indicador.
 
 ### Avisos na interface
 

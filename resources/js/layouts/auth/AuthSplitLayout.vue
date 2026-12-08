@@ -135,6 +135,11 @@ function toggleTheme() {
 </template>
 
 <style scoped>
+:deep(:focus-visible) {
+    outline: 3px solid color-mix(in srgb, var(--foreground) 70%, var(--primary));
+    outline-offset: 2px;
+}
+
 .soap-bubble {
     position: absolute;
     bottom: -96px;

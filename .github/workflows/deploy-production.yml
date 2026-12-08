@@ -226,8 +226,42 @@ jobs:
 
       - name: Health check production
         if: ${{ steps.deploy_script.outcome == 'success' }}
+        env:
+          HEALTHCHECK_URL: ${{ secrets.PROD_HEALTHCHECK_URL }}
         run: |
-          curl --fail --silent --show-error --location --max-time 30 "${{ secrets.PROD_HEALTHCHECK_URL }}"
+          set -euo pipefail
+          curl --fail --silent --show-error --location --max-time 30 --output /dev/null "$HEALTHCHECK_URL"
+          SITE_ORIGIN="$(node -e 'console.log(new URL(process.env.HEALTHCHECK_URL).origin)')"
+
+          check_image() {
+            local path="$1" expected_type="$2"
+            curl --fail --silent --show-error --location --retry 3 --max-time 30 "$SITE_ORIGIN$path" |
+              php -r '
+                $data = stream_get_contents(STDIN);
+                $actual = (new finfo(FILEINFO_MIME_TYPE))->buffer($data);
+                if ($actual !== $argv[1]) {
+                    fwrite(STDERR, "Tipo de imagem inesperado: $actual\n");
+                    exit(1);
+                }
+              ' "$expected_type"
+            echo "OK: $path"
+          }
+
+          check_image /images/logo/meu-negocio-logo-light.webp image/webp
+          check_image /images/logo/meu-negocio-logo-dark.webp image/webp
+          check_image /images/logo/email-logo.png image/png
+          check_image /favicon-16x16.png image/png
+          check_image /favicon-32x32.png image/png
+          check_image /favicon-192x192.png image/png
+          check_image /favicon-512x512.png image/png
+          check_image /apple-touch-icon.png image/png
+
+          MANIFEST_TYPE="$(curl --fail --silent --show-error --location --retry 3 --max-time 30 \
+            --output /dev/null --write-out '%{content_type}' "$SITE_ORIGIN/site.webmanifest")"
+          case "$MANIFEST_TYPE" in
+            application/manifest+json*) echo "OK: /site.webmanifest" ;;
+            *) echo "Tipo de manifest inesperado: $MANIFEST_TYPE" >&2; exit 1 ;;
+          esac
 
       - name: Fail workflow if deploy script failed
         if: ${{ steps.deploy_script.outcome != 'success' }}
