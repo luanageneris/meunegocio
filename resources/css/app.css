@@ -324,6 +324,31 @@
 }
 
 /* Sonner Toast Styles */
+[data-sonner-toaster][data-y-position='top'] {
+    top: max(var(--offset-top, 32px), var(--toast-header-offset, 0px)) !important;
+}
+
+@media (max-width: 600px) {
+    [data-sonner-toaster][data-y-position='top'] {
+        top: max(
+            calc(var(--mobile-offset-top, 16px) + env(safe-area-inset-top, 0px)),
+            var(--toast-header-offset, 0px)
+        ) !important;
+    }
+}
+
+.dark [data-sonner-toast][data-type='success'] {
+    background: var(--color-emerald-950);
+    border-color: var(--color-emerald-800);
+    color: var(--color-emerald-100);
+}
+
+.dark [data-sonner-toast][data-type='error'] {
+    background: var(--color-red-950);
+    border-color: var(--color-red-800);
+    color: var(--color-red-100);
+}
+
 .sonner-toaster {
     position: fixed !important;
     top: 1.5rem !important;

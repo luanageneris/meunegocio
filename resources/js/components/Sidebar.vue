@@ -2,6 +2,8 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useAuth } from '@/composables/useAuth';
 import { usePrivacy } from '@/composables/usePrivacy';
+import type { AppPageProps } from '@/types';
+import { usePage } from '@inertiajs/vue3';
 import logoUrl from '../../img/icon-logo.png';
 import { Eye, EyeOff } from 'lucide-vue-next';
 
@@ -10,6 +12,7 @@ const props = defineProps<{
 }>();
 
 const auth = useAuth();
+const page = usePage<AppPageProps>();
 const { isPrivacyMode, togglePrivacy } = usePrivacy();
 const isOpen = ref(true);
 const showMobileNav = ref(true);
@@ -81,10 +84,10 @@ onUnmounted(() => {
 
 const companyName = computed(() => auth.getCompanyName.value || 'Empresa');
 
-const userRole = computed(() => String(auth.user.value?.role || '').toLowerCase());
-const userEmail = computed(() => String(auth.user.value?.email || '').trim().toLowerCase());
+const userRole = computed(() => String(page.props.auth.user?.role || auth.user.value?.role || '').toLowerCase());
+const userEmail = computed(() => String(page.props.auth.user?.email || auth.user.value?.email || '').trim().toLowerCase());
 const isRootUser = computed(() => userRole.value === 'root');
-const isMasterRootUser = computed(() => isRootUser.value && userEmail.value === 'admin@meunegocio.cloud');
+const isMasterRootUser = computed(() => userEmail.value === 'admin@meunegocio.cloud');
 
 type MenuItem = {
     name: string;
@@ -295,9 +298,9 @@ const toggleMobileNav = () => {
         <nav
             v-if="showMobileNav"
             @copy.prevent
-            class="lg:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-orange-100 bg-white/95 backdrop-blur shadow-2xl select-none"
+            class="lg:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-orange-100 dark:border-border bg-white/95 backdrop-blur not-dark:shadow-2xl select-none"
         >
-            <div class="flex items-center w-full justify-start sm:justify-center gap-1 sm:gap-2 px-2 sm:px-3 py-2 overflow-x-auto sm:overflow-visible scroll-smooth scrollbar-hide min-h-20">
+            <div class="flex items-center w-full justify-start gap-1 sm:gap-2 px-2 sm:px-3 py-2 overflow-x-auto sm:overflow-visible scroll-smooth scrollbar-hide min-h-20">
                 <a
                     v-for="item in menuItems"
                     :key="item.key"
@@ -305,7 +308,7 @@ const toggleMobileNav = () => {
                     @click="handleMenuClick($event, item)"
                     :aria-disabled="isItemDisabled(item)"
                     :class="[
-                        'flex flex-col items-center justify-center gap-0.5 rounded-xl px-2 sm:px-3 py-2 text-xs font-medium transition shrink-0 min-w-[60px] sm:min-w-[72px]',
+                        'flex flex-col items-center justify-center gap-0.5 rounded-xl px-2 sm:px-3 py-2 text-xs font-medium transition shrink-0 min-w-[60px] sm:min-w-[72px] first:ml-auto last:mr-auto',
                         isItemActive(item)
                             ? 'text-orange-600 bg-orange-50'
                             : 'text-gray-700 hover:text-orange-600',

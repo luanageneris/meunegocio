@@ -87,6 +87,10 @@ Route::get('/termos', function () {
 })->name('termos');
 
 Route::get('dashboard', function () {
+    if (request()->user()->isMasterAdmin()) {
+        return redirect()->route('admin.users');
+    }
+
     return Inertia::render('Dashboard');
 })->middleware(['auth:sanctum', 'verified', 'prevent.auth.cache'])->name('dashboard');
 

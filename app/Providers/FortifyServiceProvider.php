@@ -7,6 +7,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Requests\Auth\SendPasswordResetLinkRequest;
 use App\Http\Responses\GenericPasswordResetLinkResponse;
+use App\Http\Responses\LoginResponse;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\IpLocationService;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
@@ -37,6 +39,7 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(LoginResponseContract::class, LoginResponse::class);
         $this->app->bind(FortifyPasswordResetLinkController::class, PasswordResetLinkController::class);
         $this->app->bind(FortifySendPasswordResetLinkRequest::class, SendPasswordResetLinkRequest::class);
 

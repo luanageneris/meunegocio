@@ -5,6 +5,7 @@ import { useAuth } from '@/composables/useAuth';
 import Sidebar from '@/components/Sidebar.vue';
 import FixedPageHeaderTitle from '@/components/FixedPageHeaderTitle.vue';
 import LoadingSpinner from '@/components/LoadingSpinner.vue';
+import SensitiveValue from '@/components/SensitiveValue.vue';
 import AccessLineChart from '@/components/AccessLineChart.vue';
 import Footer from '@/components/Footer.vue';
 
@@ -234,10 +235,10 @@ onMounted(async () => {
                                             <td class="px-4 py-3">
                                                 <div>
                                                     <p class="font-medium text-gray-800 dark:text-slate-100">{{ log.user_name }}</p>
-                                                    <p class="text-xs text-gray-500 dark:text-slate-400">{{ log.user_email }}</p>
+                                                    <p class="text-xs text-gray-500 dark:text-slate-400"><SensitiveValue :value="log.user_email" /></p>
                                                 </div>
                                             </td>
-                                            <td class="px-4 py-3 font-mono text-xs text-gray-600 dark:text-slate-300">{{ log.ip_address }}</td>
+                                            <td class="px-4 py-3 font-mono text-xs text-gray-600 dark:text-slate-300"><SensitiveValue :value="log.ip_address" /></td>
                                             <td class="px-4 py-3">
                                                 <span :class="['rounded-full px-2.5 py-1 text-xs font-semibold', getStatusColor(log.status)]">
                                                     {{ getStatusLabel(log.status) }}
@@ -263,7 +264,7 @@ onMounted(async () => {
                                     <div class="flex items-start justify-between gap-2 mb-3">
                                         <div>
                                             <p class="font-semibold text-gray-900 dark:text-slate-100">{{ log.user_name }}</p>
-                                            <p class="text-xs text-gray-500 dark:text-slate-400">{{ log.user_email }}</p>
+                                            <p class="text-xs text-gray-500 dark:text-slate-400"><SensitiveValue :value="log.user_email" /></p>
                                         </div>
                                         <span :class="['rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap', getStatusColor(log.status)]">
                                             {{ getStatusLabel(log.status) }}
@@ -271,7 +272,7 @@ onMounted(async () => {
                                     </div>
                                     <div class="space-y-2 text-sm">
                                         <p class="text-gray-600 dark:text-slate-300">
-                                            <span class="font-medium text-gray-700 dark:text-slate-200">IP:</span> {{ log.ip_address }}
+                                            <span class="font-medium text-gray-700 dark:text-slate-200">IP:</span> <SensitiveValue :value="log.ip_address" />
                                         </p>
                                         <p class="text-gray-600 dark:text-slate-300">
                                             <span class="font-medium text-gray-700 dark:text-slate-200">Data/Hora:</span> {{ formatDate(log.attempted_at) }}

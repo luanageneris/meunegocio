@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AdminUserController extends Controller
 {
@@ -47,6 +50,19 @@ class AdminUserController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique(User::class, 'email')],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['nullable', 'string', Rule::in(['owner'])],
+        ], [
+            'name.required' => 'Informe o nome.',
+            'name.string' => 'O nome deve ser um texto.',
+            'name.max' => 'O nome deve ter no máximo 255 caracteres.',
+            'email.required' => 'Informe o e-mail.',
+            'email.email' => 'Informe um e-mail válido.',
+            'email.max' => 'O e-mail deve ter no máximo 255 caracteres.',
+            'email.unique' => 'Este e-mail já está cadastrado.',
+            'password.required' => 'Informe a senha.',
+            'password.string' => 'A senha deve ser um texto.',
+            'password.min' => 'A senha deve ter pelo menos 8 caracteres.',
+            'role.string' => 'O perfil deve ser um texto.',
+            'role.in' => 'O perfil selecionado é inválido.',
         ]);
 
         $user = User::create([
@@ -93,9 +109,100 @@ class AdminUserController extends Controller
         ]);
     }
 
+    public function update(Request $request, User $user)
+    {
+        $this->ensureMasterAdmin($request);
+
+        if (is_string($request->input('name'))) {
+            $request->merge(['name' => trim($request->input('name'))]);
+        }
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => strtolower(trim($request->input('email')))]);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'bail', 'required', 'string', 'email', 'max:255',
+                function (string $attribute, mixed $value, \Closure $fail) use ($user) {
+                    if ($user->isMasterAdmin() && $value !== User::MASTER_ADMIN_EMAIL) {
+                        $fail('O e-mail do administrador master não pode ser alterado.');
+                    } elseif (! $user->isMasterAdmin() && $value === User::MASTER_ADMIN_EMAIL) {
+                        $fail('Este e-mail é reservado para o administrador master.');
+                    } elseif (User::query()->whereRaw('LOWER(email) = ?', [$value])->where('id', '!=', $user->id)->exists()) {
+                        $fail('Este e-mail já está cadastrado.');
+                    }
+                },
+            ],
+        ], [
+            'name.required' => 'Informe o nome.',
+            'name.string' => 'O nome deve ser um texto.',
+            'name.max' => 'O nome deve ter no máximo 255 caracteres.',
+            'email.required' => 'Informe o e-mail.',
+            'email.string' => 'O e-mail deve ser um texto.',
+            'email.email' => 'Informe um e-mail válido.',
+            'email.max' => 'O e-mail deve ter no máximo 255 caracteres.',
+        ]);
+
+        DB::transaction(function () use ($user, $validated) {
+            $previousEmail = $user->email;
+            $user->fill($validated);
+
+            if ($user->isDirty('email')) {
+                $user->email_verified_at = null;
+                DB::table('password_reset_tokens')->where('email', $previousEmail)->delete();
+            }
+
+            $user->save();
+        });
+
+        return response()->json([
+            'data' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email],
+            'message' => 'Acesso atualizado com sucesso.',
+        ]);
+    }
+
+    public function destroy(Request $request, User $user)
+    {
+        $this->ensureMasterAdmin($request);
+
+        if ($user->isMasterAdmin()) {
+            abort(403, 'Não é permitido excluir o administrador master.');
+        }
+
+        DB::transaction(function () use ($user) {
+            $companyIds = $user->ownedCompanies()->withTrashed()->pluck('id');
+            $users = User::query()
+                ->where('id', $user->id)
+                ->orWhereIn('company_id', $companyIds)
+                ->get();
+            $userIds = $users->pluck('id');
+
+            if ($users->contains(fn (User $affectedUser) => $affectedUser->isMasterAdmin())) {
+                abort(409, 'Não é possível excluir uma empresa vinculada ao administrador master.');
+            }
+
+            if (Company::withTrashed()->whereIn('owner_id', $userIds)->whereNotIn('id', $companyIds)->exists()) {
+                abort(409, 'Não é possível excluir este acesso porque outro usuário vinculado é proprietário de outra empresa.');
+            }
+
+            PersonalAccessToken::query()
+                ->where('tokenable_type', User::class)
+                ->whereIn('tokenable_id', $userIds)
+                ->delete();
+            DB::table('password_reset_tokens')->whereIn('email', $users->pluck('email'))->delete();
+
+            User::query()->whereIn('company_id', $companyIds)->update(['company_id' => null]);
+            Company::withTrashed()->whereIn('id', $companyIds)->forceDelete();
+            User::query()->whereIn('id', $userIds)->delete();
+        });
+
+        return response()->json(['message' => 'Acesso e dados associados excluídos com sucesso.']);
+    }
+
     private function ensureMasterAdmin(Request $request): void
     {
-        if (!$request->user() || !$request->user()->isMasterAdmin()) {
+        if (! $request->user() || ! $request->user()->isMasterAdmin()) {
             abort(403, 'Acesso restrito ao administrador master.');
         }
     }

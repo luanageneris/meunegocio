@@ -1,3 +1,4 @@
+import 'vue-sonner/style.css';
 import '../css/app.css';
 
 import { createInertiaApp, router } from '@inertiajs/vue3';
@@ -132,10 +133,9 @@ const renderApp = () => {
                             expand: true,
                             richColors: true,
                             closeButton: true,
+                            containerAriaLabel: 'Notificações',
                             toastOptions: {
-                                style: {
-                                    background: 'transparent',
-                                },
+                                closeButtonAriaLabel: 'Fechar notificação',
                             },
                         }),
                         h(App, props),
@@ -150,7 +150,14 @@ const renderApp = () => {
     });
 };
 
-router.on('navigate', synchronizeSessionTimeout);
+router.on('navigate', (event) => {
+    const token = event.detail.page.props.csrf_token;
+    if (typeof token === 'string' && token) {
+        document.querySelector('meta[name="csrf-token"]')?.setAttribute('content', token);
+    }
+
+    synchronizeSessionTimeout();
+});
 
 // Se está em página pública, renderiza sem tentar carregar usuário
 if (isPublicPage()) {

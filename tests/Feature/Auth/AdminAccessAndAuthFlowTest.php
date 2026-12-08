@@ -107,6 +107,37 @@ test('successful login updates the last login timestamp', function () {
     expect($user->last_login_at)->not->toBeNull();
 });
 
+test('master admin login redirects directly to access control even with an intended dashboard', function () {
+    $master = \App\Models\User::factory()->root()->withoutTwoFactor()->create([
+        'email' => \App\Models\User::MASTER_ADMIN_EMAIL,
+        'password' => bcrypt('secret123'),
+    ]);
+
+    $this->withSession(['url.intended' => url('/dashboard')])
+        ->withHeader('X-Inertia', 'true')
+        ->post('/login', [
+            'email' => $master->email,
+            'password' => 'secret123',
+        ])
+        ->assertRedirect(route('admin.users'));
+
+    $this->assertAuthenticatedAs($master);
+    $this->assertNull(session('url.intended'));
+});
+
+test('master admin is redirected away from the dashboard', function () {
+    $master = \App\Models\User::factory()->root()->create([
+        'email' => \App\Models\User::MASTER_ADMIN_EMAIL,
+    ]);
+
+    $this->actingAs($master)->get('/dashboard')
+        ->assertRedirect(route('admin.users'));
+
+    $this->actingAs($master)->get('/admin/usuarios')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('AdminUsers'));
+});
+
 test('legacy google users without password can use the initial login password', function () {
     $user = \App\Models\User::factory()->create([
         'email' => 'google-legacy@empresa.com',

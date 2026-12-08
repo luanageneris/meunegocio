@@ -19,6 +19,7 @@ import {
     consumeLoginEmail,
     storePasswordRecoveryEmail,
 } from '@/utils/passwordRecoveryEmail';
+import { refreshCsrfToken } from '@/utils/csrf';
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
     CircleHelp,
@@ -123,37 +124,6 @@ const normalizeLoginErrorMessage = (message: string) => {
     return message;
 };
 
-const refreshCsrfToken = async () => {
-    const response = await fetch('/auth/csrf-token', {
-        credentials: 'include',
-        headers: {
-            Accept: 'application/json',
-            'Cache-Control': 'no-cache',
-        },
-    });
-
-    if (!response.ok) {
-        throw new Error(
-            'Não foi possível preparar o acesso. Recarregue a página e tente novamente.',
-        );
-    }
-
-    const payload = (await response.json()) as { data?: { token?: string } };
-    const token = payload.data?.token;
-
-    if (!token) {
-        throw new Error(
-            'Não foi possível preparar o acesso. Recarregue a página e tente novamente.',
-        );
-    }
-
-    document
-        .querySelector('meta[name="csrf-token"]')
-        ?.setAttribute('content', token);
-
-    return token;
-};
-
 const ensureAuthenticatedUserRedirect = async () => {
     const serverUser = await auth.fetchCurrentUser();
 
@@ -203,10 +173,7 @@ const handleEmailLogin = async () => {
                 headers: {
                     'X-CSRF-TOKEN': csrfToken,
                 },
-                preserveScroll: true,
-                onSuccess: async () => {
-                    await redirectAfterAuthentication();
-                },
+                preserveScroll: 'errors',
                 onError: (errors: Record<string, string>) => {
                     const firstError =
                         Object.values(errors)[0] ||
@@ -473,13 +440,13 @@ onBeforeUnmount(() => {
                     Senha
                 </label>
                 <div class="relative">
-                    <input
+                    <AuthInput
                         id="password"
                         name="password"
                         v-model="password"
                         :type="showPassword ? 'text' : 'password'"
                         autocomplete="current-password"
-                        class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 pr-12 text-gray-800 shadow-sm transition outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-200 md:py-3 dark:border-border dark:bg-input dark:text-foreground"
+                        class="pr-12"
                         placeholder="••••••••"
                     />
                     <button
