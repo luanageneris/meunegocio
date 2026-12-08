@@ -8,9 +8,9 @@ import { usePreferredDark } from '@vueuse/core';
 import {
     BarChart3,
     Check,
+    Lightbulb,
     ListChecks,
     Moon,
-    Percent,
     Sparkles,
     Sun,
 } from 'lucide-vue-next';
@@ -51,47 +51,51 @@ const featureCards = [
     {
         icon: ListChecks,
         label: 'Registros',
-        text: 'Entradas, saídas e fechamento do dia',
-    },
-    {
-        icon: Percent,
-        label: 'Comissões',
-        text: 'Cálculo por colaborador',
+        text: 'Entradas, saídas, comissões e importação de Excel',
     },
     {
         icon: BarChart3,
-        label: 'Dashboard',
-        text: 'Lucro diário, mensal e anual',
+        label: 'Painel',
+        text: 'Lucro, entradas, saídas e investimentos em gráficos',
+    },
+    {
+        icon: Lightbulb,
+        label: 'Oportunidades',
+        text: 'Análises de entradas, dias da semana e fluxo de caixa',
     },
 ];
 
 const benefits = [
     {
         title: 'Controle total das finanças',
-        text: 'Registre entradas e saídas com tipos personalizados, observações e fechamento do dia.',
+        text: 'Registre entradas, saídas e comissões por dia, com tipos personalizados e observações.',
     },
     {
         title: 'Comissões por colaborador',
-        text: 'Calcule e acompanhe as comissões de cada colaborador por período, sem planilhas manuais.',
+        text: 'Cadastre colaboradores e tipos de serviço com percentual de comissão e acompanhe o que cada um recebe.',
     },
     {
-        title: 'Dashboard com gráficos',
-        text: 'Visualize lucro, entradas, saídas e os dias mais rentáveis do mês em tempo real.',
+        title: 'Painel com gráficos',
+        text: 'Compare entradas e saídas, lucros e investimentos por dia, semana, mês ou ano.',
+    },
+    {
+        title: 'Oportunidades para crescer',
+        text: 'Descubra os melhores dias da semana e acompanhe o fluxo de caixa com análises simples.',
     },
     {
         title: 'Importação de Excel',
-        text: 'Traga o histórico de entradas e saídas da sua planilha em poucos cliques.',
+        text: 'Importe entradas e saídas de planilhas com várias abas e acompanhe o resultado da importação.',
     },
     {
         title: 'Histórico e segurança',
-        text: 'Alterações auditadas, login com Google e dados isolados por empresa.',
+        text: 'Alterações auditadas e dados isolados por empresa.',
     },
 ];
 </script>
 
 <template>
     <div
-        class="relative min-h-screen overflow-hidden bg-gradient-to-br from-white via-orange-50 to-orange-100 text-gray-900 dark:bg-brand-dark dark:text-slate-100"
+        class="relative min-h-screen overflow-x-clip bg-gradient-to-br from-white via-orange-50 to-orange-100 text-gray-900 dark:bg-brand-dark dark:text-slate-100"
     >
         <Head title="Meu Negócio - Gestão Financeira e Comissões" />
 
@@ -134,39 +138,48 @@ const benefits = [
         </div>
 
         <header
-            class="relative z-10 mx-auto flex max-w-6xl items-center justify-center px-3 py-6 lg:px-8"
+            class="sticky top-0 z-30 bg-white/90 dark:bg-(--brand-dark-background)/90"
         >
-            <Link
-                href="/login"
-                aria-label="Meu Negócio - acessar a plataforma"
-                class="reveal mx-auto block w-44 max-w-full sm:w-52"
+            <div
+                class="pointer-events-none absolute inset-x-0 top-full h-8 bg-gradient-to-b from-white/90 to-transparent dark:from-(--brand-dark-background)/90"
+                aria-hidden="true"
+            ></div>
+            <div
+                class="mx-auto flex max-w-6xl items-center justify-center px-3 py-3 lg:px-8"
             >
-                <AppLogoFull />
-            </Link>
+                <Link
+                    href="/login"
+                    aria-label="Meu Negócio - acessar a plataforma"
+                    class="reveal mx-auto block w-44 max-w-full sm:w-52"
+                >
+                    <AppLogoFull />
+                </Link>
+            </div>
         </header>
 
         <main
-            class="relative z-10 mx-auto w-full max-w-6xl min-w-0 overflow-x-hidden px-3 pb-8 lg:px-8"
+            class="relative z-10 mx-auto w-full max-w-6xl min-w-0 overflow-x-clip px-3 pb-4 lg:px-8"
         >
-            <section class="grid items-center gap-10 lg:grid-cols-2">
-                <div class="space-y-6">
+            <section class="grid items-center gap-6 lg:grid-cols-2">
+                <div class="space-y-3">
                     <h1
-                        class="reveal text-2xl leading-tight font-bold text-gray-800 sm:text-3xl dark:text-slate-50"
+                        class="reveal pt-6 text-center text-2xl leading-tight font-bold text-primary sm:text-3xl"
                         style="animation-delay: 80ms"
                     >
-                        Gestão Financeira e de Comissões para o seu Negócio
+                        Finanças e Comissões do seu Negócio
                     </h1>
                     <p
-                        class="reveal leading-relaxed text-gray-600 dark:text-slate-300"
+                        class="reveal text-center text-xs leading-relaxed text-gray-600 dark:text-slate-400"
                         style="animation-delay: 160ms"
                     >
                         Registre entradas e saídas, calcule comissões por
-                        colaborador, acompanhe o lucro no dashboard e importe
-                        seus dados do Excel. Tudo em um só lugar, com seus dados
-                        isolados e seguros por empresa.
+                        colaborador, acompanhe o lucro no painel, descubra
+                        oportunidades e importe seus dados do Excel. Tudo em um
+                        só lugar, com seus dados isolados e seguros por
+                        empresa.
                     </p>
                     <div
-                        class="reveal flex flex-wrap gap-3"
+                        class="reveal flex flex-wrap justify-center gap-3"
                         style="animation-delay: 240ms"
                     >
                         <Link
@@ -183,7 +196,7 @@ const benefits = [
                             Criar minha conta
                         </Link>
                     </div>
-                    <div class="grid gap-4 pt-4 sm:grid-cols-3">
+                    <div class="grid gap-3 pt-1 sm:grid-cols-3">
                         <div
                             v-for="(card, index) in featureCards"
                             :key="card.label"
@@ -195,13 +208,13 @@ const benefits = [
                             >
                                 <component
                                     :is="card.icon"
-                                    class="h-4 w-4"
+                                    class="icon-float h-4 w-4"
                                     aria-hidden="true"
                                 />
                                 {{ card.label }}
                             </p>
                             <p
-                                class="text-sm font-semibold text-gray-800 dark:text-slate-100"
+                                class="text-xs text-gray-600 dark:text-slate-400"
                             >
                                 {{ card.text }}
                             </p>
@@ -213,20 +226,23 @@ const benefits = [
                         class="absolute -inset-6 rounded-3xl bg-gradient-to-br from-orange-200/60 via-white to-white blur-3xl dark:from-orange-600/20 dark:via-slate-800 dark:to-slate-900"
                     ></div>
                     <div
-                        class="relative rounded-3xl border border-orange-100/60 bg-white p-3 shadow-xl sm:p-4 md:p-6 dark:border-slate-700/50 dark:bg-slate-900"
+                        class="relative"
                     >
                         <div
-                            class="border-b border-orange-100/60 pb-4 dark:border-slate-700/50"
+                            class="border-b border-orange-100/60 pt-6 pb-1 dark:border-slate-700/50"
                         >
                             <p
-                                class="flex items-center gap-2 text-sm font-semibold text-orange-700 dark:text-orange-400"
+                                class="flex items-center gap-2 text-lg font-semibold text-primary"
                             >
-                                <Sparkles class="h-4 w-4" aria-hidden="true" />
+                                <Sparkles
+                                    class="icon-float h-5 w-5 text-primary"
+                                    aria-hidden="true"
+                                />
                                 O que você consegue
                             </p>
                         </div>
                         <ul
-                            class="space-y-3 pt-4 text-gray-800 dark:text-slate-200"
+                            class="space-y-2 pt-3 text-gray-800 dark:text-slate-200"
                         >
                             <li
                                 v-for="(benefit, index) in benefits"
@@ -237,17 +253,20 @@ const benefits = [
                                 }"
                             >
                                 <Check
-                                    class="mt-1 h-4 w-4 shrink-0 text-orange-500 dark:text-orange-400"
+                                    class="icon-pulse mt-0.5 h-4 w-4 shrink-0 text-orange-500 dark:text-orange-400"
+                                    :style="{
+                                        animationDelay: `${index * 400}ms`,
+                                    }"
                                     aria-hidden="true"
                                 />
                                 <div>
                                     <p
-                                        class="font-semibold dark:text-slate-100"
+                                        class="text-sm font-semibold dark:text-slate-100"
                                     >
                                         {{ benefit.title }}
                                     </p>
                                     <p
-                                        class="text-sm text-gray-600 dark:text-slate-400"
+                                        class="text-xs text-gray-600 dark:text-slate-400"
                                     >
                                         {{ benefit.text }}
                                     </p>
@@ -260,7 +279,7 @@ const benefits = [
         </main>
 
         <div
-            class="fixed inset-x-0 bottom-0 z-40 border-t border-orange-100/60 bg-white/85 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur sm:hidden dark:border-slate-700/50 dark:bg-slate-900/85"
+            class="fixed inset-x-0 bottom-0 z-40 bg-transparent p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:hidden"
         >
             <Link
                 href="/login"
@@ -270,7 +289,7 @@ const benefits = [
             </Link>
         </div>
     </div>
-    <div class="pb-24 sm:pb-0">
+    <div class="pb-[calc(env(safe-area-inset-bottom)+4.75rem)] sm:pb-0">
         <Footer />
     </div>
 </template>
@@ -288,6 +307,34 @@ const benefits = [
     to {
         opacity: 1;
         transform: translateY(0);
+    }
+}
+
+.icon-float {
+    animation: icon-float 3.2s ease-in-out infinite;
+}
+
+.icon-pulse {
+    animation: icon-pulse 2.8s ease-in-out infinite;
+}
+
+@keyframes icon-float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-2px);
+    }
+}
+
+@keyframes icon-pulse {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.18);
     }
 }
 
@@ -357,7 +404,9 @@ const benefits = [
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .reveal {
+    .reveal,
+    .icon-float,
+    .icon-pulse {
         animation: none;
     }
 
