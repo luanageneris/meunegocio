@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { CalendarDays, CalendarRange, CircleHelp, Download, LoaderCircle, RefreshCw } from 'lucide-vue-next';
 import { useAuth } from '@/composables/useAuth';
 import { usePrivacy } from '@/composables/usePrivacy';
 import Sidebar from '@/components/Sidebar.vue';
 import FixedPageHeaderTitle from '@/components/FixedPageHeaderTitle.vue';
-import LoadingSpinner from '@/components/LoadingSpinner.vue';
+import { Skeleton } from '@/components/ui/skeleton';
 import SensitiveValue from '@/components/SensitiveValue.vue';
 import AccessLineChart from '@/components/AccessLineChart.vue';
 import AppTooltip from '@/components/AppTooltip.vue';
+import AppSelect from '@/components/AppSelect.vue';
 import Footer from '@/components/Footer.vue';
 
 interface AccessLog {
@@ -30,16 +31,49 @@ const props = defineProps<{ securityAlertEmail: string | null }>();
 const auth = useAuth();
 const { isPrivacyMode } = usePrivacy();
 const logs = ref<AccessLog[]>([]);
-const isLoading = ref(false);
+const isLoading = ref(true);
+const hasLoadedLogs = ref(false);
 const currentPage = ref(1);
 const totalPages = ref(1);
 const statistics = ref<{ daily: { date: string; count: number }[]; monthly: { month: string; count: number }[] } | null>(null);
-const isStatisticsLoading = ref(false);
+const isStatisticsLoading = ref(true);
 const statisticsError = ref('');
 const logsError = ref('');
 const exportError = ref('');
 const isExporting = ref(false);
 const statusFilter = ref<'all' | 'failed'>('all');
+const selectedMonth = ref(0);
+const selectedYear = ref(0);
+const monthOptions = [
+    { value: 0, label: 'Todos os meses' },
+    { value: 1, label: 'Janeiro' },
+    { value: 2, label: 'Fevereiro' },
+    { value: 3, label: 'Março' },
+    { value: 4, label: 'Abril' },
+    { value: 5, label: 'Maio' },
+    { value: 6, label: 'Junho' },
+    { value: 7, label: 'Julho' },
+    { value: 8, label: 'Agosto' },
+    { value: 9, label: 'Setembro' },
+    { value: 10, label: 'Outubro' },
+    { value: 11, label: 'Novembro' },
+    { value: 12, label: 'Dezembro' },
+];
+const yearOptions = computed(() => {
+    const center = selectedYear.value || new Date().getFullYear();
+    return [
+        { value: 0, label: 'Todos os anos' },
+        ...Array.from({ length: 5 }, (_, index) => center - 2 + index)
+            .filter((year) => year >= 2000 && year <= 2100)
+            .map((year) => ({ value: year, label: String(year) })),
+    ];
+});
+const createYearOption = (query: string) => {
+    if (!/^\d{4}$/.test(query)) return null;
+    const year = Number(query);
+    return year >= 2000 && year <= 2100 ? { value: year, label: query } : null;
+};
+const loadController = new AbortController();
 const securityAlertMessage = computed(() => {
     const email = props.securityAlertEmail?.trim();
     const recipient = email
@@ -52,6 +86,8 @@ const accessLogQuery = (page?: number) => {
     const params = new URLSearchParams();
     if (page !== undefined) params.set('page', String(page));
     if (statusFilter.value === 'failed') params.set('status', 'failed');
+    if (selectedMonth.value) params.set('month', String(selectedMonth.value));
+    if (selectedYear.value) params.set('year', String(selectedYear.value));
     const query = params.toString();
     return query ? `?${query}` : '';
 };
@@ -72,11 +108,13 @@ const fetchStatistics = async () => {
         const response = await fetch('/api/admin/access-logs/statistics', {
             credentials: 'same-origin',
             headers: { Accept: 'application/json' },
+            signal: loadController.signal,
         });
         if (!response.ok) throw new Error('Não foi possível carregar os gráficos de acesso.');
         const payload = await response.json();
         statistics.value = payload.data;
     } catch (error) {
+        if (loadController.signal.aborted) return;
         console.error('Erro ao carregar gráficos de acesso:', error);
         statisticsError.value = 'Não foi possível carregar os gráficos de acesso. Tente novamente.';
     } finally {
@@ -121,6 +159,7 @@ const fetchLogs = async (page = 1) => {
                 Accept: 'application/json',
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
             },
+            signal: loadController.signal,
         });
 
         const payload = await response.json();
@@ -129,7 +168,9 @@ const fetchLogs = async (page = 1) => {
         logs.value = payload.data;
         currentPage.value = payload.pagination.current_page;
         totalPages.value = payload.pagination.last_page;
+        hasLoadedLogs.value = true;
     } catch (error) {
+        if (loadController.signal.aborted) return;
         console.error('Erro ao carregar logs:', error);
         logsError.value = 'Não foi possível carregar os logs de acesso. Tente novamente.';
     } finally {
@@ -152,6 +193,11 @@ const goToPage = (page: number) => {
 };
 
 const refreshLogs = () => {
+    currentPage.value = 1;
+    fetchLogs();
+};
+
+const changePeriod = () => {
     currentPage.value = 1;
     fetchLogs();
 };
@@ -188,6 +234,8 @@ const exportLogs = async () => {
 onMounted(async () => {
     await auth.fetchCurrentUser();
 
+    if (loadController.signal.aborted) return;
+
     if (!auth.isAuthenticated.value) {
         window.location.href = '/login';
         return;
@@ -201,21 +249,23 @@ onMounted(async () => {
     fetchLogs();
     fetchStatistics();
 });
+
+onUnmounted(() => loadController.abort());
 </script>
 
 <template>
-    <div class="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100 dark:bg-brand-dark flex flex-col overflow-x-hidden">
+    <div class="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100 dark:bg-brand-dark flex flex-col overflow-x-clip">
         <Head title="Registros de Acesso - MEU NEGÓCIO" />
 
         <Sidebar active-route="admin-access-logs" />
 
-        <div class="flex-1 min-w-0 lg:ml-64 transition-all duration-300 overflow-x-hidden flex flex-col">
+        <div class="admin-page-content flex-1 min-w-0 lg:ml-64 transition-all duration-300 overflow-x-clip flex flex-col">
             <FixedPageHeaderTitle
                 title="Registros de Acesso"
                 subtitle="Monitore tentativas de acesso ao sistema por IP e usuário"
             />
 
-            <main class="w-full min-w-0 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-8 flex-1 overflow-x-hidden">
+            <main class="w-full min-w-0 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-8 flex-1 overflow-x-clip">
                 <section class="mb-6 rounded-xl border border-amber-100 bg-white p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900 sm:p-6">
                     <div class="flex items-center gap-1">
                         <h2 class="text-xl font-semibold text-gray-900 dark:text-slate-100">Evolução dos acessos</h2>
@@ -225,7 +275,14 @@ onMounted(async () => {
                             </button>
                         </AppTooltip>
                     </div>
-                    <LoadingSpinner v-if="isStatisticsLoading" class="mt-6" message="Carregando gráficos de acesso..." />
+                    <div v-if="isStatisticsLoading" class="mt-6 space-y-8" role="status">
+                        <span class="sr-only">Carregando gráficos de acesso...</span>
+                        <div v-for="chart in 2" :key="chart" class="space-y-3" aria-hidden="true">
+                            <Skeleton class="h-5 w-56 max-w-full motion-reduce:animate-none" />
+                            <Skeleton class="h-72 w-full motion-reduce:animate-none" />
+                            <Skeleton class="h-4 w-36 motion-reduce:animate-none" />
+                        </div>
+                    </div>
                     <div v-else-if="statisticsError" class="mt-6 text-sm text-red-700 dark:text-red-300" role="alert">
                         {{ statisticsError }}
                         <button type="button" class="ml-2 underline cursor-pointer" @click="fetchStatistics">Tentar novamente</button>
@@ -247,7 +304,7 @@ onMounted(async () => {
                         </div>
                     </div>
                 </section>
-                <div class="bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-blue-200/70 dark:border-slate-700 overflow-hidden">
+                <div class="bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-blue-200/70 dark:border-slate-700">
                     <div class="p-3 sm:p-6">
                         <!-- Header -->
                         <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -308,6 +365,25 @@ onMounted(async () => {
                                 ]"
                                 @click="setStatusFilter(filter.value)"
                             >{{ filter.label }}</button>
+                            <AppSelect
+                                v-model="selectedMonth"
+                                label="Mês"
+                                searchable
+                                :disabled="isLoading"
+                                :options="monthOptions"
+                                class="w-40 text-sm disabled:opacity-60"
+                                @update:model-value="changePeriod"
+                            />
+                            <AppSelect
+                                v-model="selectedYear"
+                                label="Ano"
+                                searchable
+                                :disabled="isLoading"
+                                :options="yearOptions"
+                                :create-input-option="createYearOption"
+                                class="w-36 text-sm disabled:opacity-60"
+                                @update:model-value="changePeriod"
+                            />
                         </div>
 
                         <p v-if="exportError" class="mb-4 text-sm text-red-700 dark:text-red-300" role="alert">{{ exportError }}</p>
@@ -317,14 +393,29 @@ onMounted(async () => {
                         </div>
 
                         <div v-else class="relative min-h-28 space-y-4" :aria-busy="isLoading">
-                            <div v-if="isLoading" class="absolute inset-0 z-10 flex items-start justify-center rounded-xl bg-white/80 pt-6 dark:bg-slate-900/80" role="status">
+                            <div v-if="isLoading && !hasLoadedLogs" role="status">
+                                <span class="sr-only">Carregando registros de acesso...</span>
+                                <div class="hidden space-y-3 rounded-xl border border-amber-100 p-4 dark:border-slate-700 md:block" aria-hidden="true">
+                                    <div v-for="row in 4" :key="row" class="grid grid-cols-5 gap-4 py-2">
+                                        <Skeleton v-for="cell in 5" :key="cell" class="h-4 w-full motion-reduce:animate-none" />
+                                    </div>
+                                </div>
+                                <div class="space-y-3 md:hidden" aria-hidden="true">
+                                    <div v-for="card in 3" :key="card" class="space-y-3 rounded-lg border border-amber-100 p-4 dark:border-slate-700">
+                                        <Skeleton class="h-5 w-1/2 motion-reduce:animate-none" />
+                                        <Skeleton class="h-4 w-3/4 motion-reduce:animate-none" />
+                                        <Skeleton class="h-4 w-2/3 motion-reduce:animate-none" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div v-else-if="isLoading" class="absolute inset-0 z-10 flex items-start justify-center rounded-xl bg-white/80 pt-6 dark:bg-slate-900/80" role="status">
                                 <span class="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm text-gray-700 shadow-sm dark:bg-slate-800 dark:text-slate-200">
                                     <LoaderCircle class="h-4 w-4 animate-spin text-orange-500" aria-hidden="true" />
                                     Carregando registros de acesso...
                                 </span>
                             </div>
                             <!-- Desktop: Table -->
-                            <div class="hidden md:block overflow-x-auto rounded-xl border border-amber-100 dark:border-slate-700">
+                            <div v-if="hasLoadedLogs" class="hidden md:block overflow-x-auto rounded-xl border border-amber-100 dark:border-slate-700">
                                 <table class="min-w-full divide-y divide-amber-100 dark:divide-slate-700 text-left text-sm">
                                     <thead class="bg-amber-50 dark:bg-slate-800/80">
                                         <tr>
@@ -364,7 +455,7 @@ onMounted(async () => {
                             </div>
 
                             <!-- Mobile: Cards -->
-                            <div class="md:hidden space-y-3">
+                            <div v-if="hasLoadedLogs" class="md:hidden space-y-3">
                                 <div v-if="!isLoading && logs.length === 0" class="text-center py-6 text-sm text-gray-500 dark:text-slate-400">
                                     {{ statusFilter === 'failed' ? 'Nenhuma falha de login encontrada.' : 'Nenhum log de acesso registrado.' }}
                                 </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { Plus } from 'lucide-vue-next';
 import { useAuth } from '@/composables/useAuth';
@@ -11,7 +11,7 @@ import AuthPrimaryButton from '@/components/AuthPrimaryButton.vue';
 import AppTooltip from '@/components/AppTooltip.vue';
 import Sidebar from '@/components/Sidebar.vue';
 import FixedPageHeaderTitle from '@/components/FixedPageHeaderTitle.vue';
-import LoadingSpinner from '@/components/LoadingSpinner.vue';
+import { Skeleton } from '@/components/ui/skeleton';
 import SensitiveValue from '@/components/SensitiveValue.vue';
 import Footer from '@/components/Footer.vue';
 import {
@@ -27,7 +27,9 @@ const auth = useAuth();
 const toast = useToast();
 const { isPrivacyMode } = usePrivacy();
 const users = ref<any[]>([]);
-const isLoading = ref(false);
+const isLoading = ref(true);
+const usersError = ref('');
+const loadController = new AbortController();
 const isSubmitting = ref(false);
 const resettingUserId = ref<number | null>(null);
 const generatedPassword = ref<null | { userName: string; userEmail: string; password: string }>(null);
@@ -164,6 +166,7 @@ const saveUser = async () => {
 
 const fetchUsers = async () => {
     isLoading.value = true;
+    usersError.value = '';
 
     try {
         const response = await fetch('/api/admin/users', {
@@ -172,19 +175,22 @@ const fetchUsers = async () => {
             headers: {
                 Accept: 'application/json',
             },
+            signal: loadController.signal,
         });
 
         if (!response.ok) {
-            const payload = await response.json().catch(() => ({}));
-            throw new Error(payload.message || 'Não foi possível carregar os usuários.');
+            throw new Error(`Não foi possível carregar os usuários (HTTP ${response.status}).`);
         }
 
         const payload = await response.json();
-        users.value = payload.data ?? [];
-    } catch (error: any) {
-        toast.error('Erro ao carregar usuários', {
-            description: error?.message || 'Tente novamente mais tarde.',
-        });
+        if (!Array.isArray(payload.data)) {
+            throw new Error('Resposta inválida ao carregar os usuários.');
+        }
+        users.value = payload.data;
+    } catch (error: unknown) {
+        if (loadController.signal.aborted) return;
+        console.error('Erro ao carregar usuários:', error);
+        usersError.value = 'Não foi possível carregar os usuários.';
     } finally {
         isLoading.value = false;
     }
@@ -374,6 +380,8 @@ const copyGeneratedPassword = async () => {
 onMounted(async () => {
     await auth.fetchCurrentUser();
 
+    if (loadController.signal.aborted) return;
+
     if (!auth.isAuthenticated.value) {
         window.location.href = '/login';
         return;
@@ -386,6 +394,8 @@ onMounted(async () => {
 
     fetchUsers();
 });
+
+onUnmounted(() => loadController.abort());
 </script>
 
 <template>
@@ -394,7 +404,7 @@ onMounted(async () => {
 
         <Sidebar active-route="admin-usuarios" />
 
-        <div class="flex-1 min-w-0 lg:ml-64 transition-all duration-300 overflow-x-hidden flex flex-col">
+        <div class="admin-page-content admin-users-page flex-1 min-w-0 lg:ml-64 transition-all duration-300 overflow-x-hidden flex flex-col">
             <FixedPageHeaderTitle
                 title="Controle de Acesso"
                 subtitle="Gerencie usuários, credenciais e controle de acesso do sistema"
@@ -502,7 +512,8 @@ onMounted(async () => {
                                 <p class="text-xs uppercase tracking-wide text-orange-500 dark:text-amber-300 font-semibold">Acessos cadastrados</p>
                                 <h2 class="text-base sm:text-lg font-semibold text-gray-900 dark:text-foreground">Usuários cadastrados</h2>
                             </div>
-                            <span class="rounded-full bg-orange-100 dark:bg-amber-500/20 px-3 py-1 text-xs font-semibold text-orange-700 dark:text-amber-200">
+                            <Skeleton v-if="isLoading" class="h-6 w-20 motion-reduce:animate-none" aria-hidden="true" />
+                            <span v-else-if="!usersError" class="rounded-full bg-orange-100 dark:bg-amber-500/20 px-3 py-1 text-xs font-semibold text-orange-700 dark:text-amber-200">
                                 {{ users.length }} usuários
                             </span>
                         </div>
@@ -534,7 +545,29 @@ onMounted(async () => {
                             </p>
                         </div>
 
-                        <LoadingSpinner v-if="isLoading" class="mt-6" message="Carregando usuários..." />
+                        <div v-if="isLoading" class="mt-6" role="status">
+                            <span class="sr-only">Carregando usuários...</span>
+                            <div class="hidden space-y-3 rounded-xl border border-amber-100 p-4 dark:border-border 2xl:block" aria-hidden="true">
+                                <div v-for="row in 4" :key="row" class="grid grid-cols-5 gap-4 py-2">
+                                    <Skeleton v-for="cell in 5" :key="cell" class="h-4 w-full motion-reduce:animate-none" />
+                                </div>
+                            </div>
+                            <div class="space-y-3 2xl:hidden" aria-hidden="true">
+                                <div v-for="card in 3" :key="card" class="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-600/70">
+                                    <Skeleton class="h-5 w-1/2 motion-reduce:animate-none" />
+                                    <Skeleton class="h-4 w-3/4 motion-reduce:animate-none" />
+                                    <Skeleton class="h-4 w-2/3 motion-reduce:animate-none" />
+                                    <div class="flex gap-2 pt-1">
+                                        <Skeleton v-for="button in 3" :key="button" class="h-8 flex-1 motion-reduce:animate-none" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-else-if="usersError" class="mt-6 text-sm text-red-700 dark:text-red-300" role="alert">
+                            {{ usersError }}
+                            <button type="button" class="ml-2 underline cursor-pointer" @click="fetchUsers">Tentar novamente</button>
+                        </div>
 
                         <div v-else class="mt-6 space-y-4">
                             <!-- Desktop: Table -->

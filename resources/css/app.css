@@ -7,6 +7,70 @@
 
 @custom-variant dark (&:is(.dark *));
 
+.admin-sidebar {
+    view-transition-name: admin-sidebar;
+}
+
+::view-transition-group(admin-sidebar) {
+    z-index: 1;
+}
+
+@media (min-width: 1024px) {
+    html:has(.admin-page-content)::view-transition-image-pair(root) {
+        clip-path: inset(0 0 0 16rem);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:has(.admin-page-content) {
+        &::view-transition-old(root) {
+            animation: 240ms ease-in both admin-page-exit;
+        }
+
+        &::view-transition-new(root) {
+            animation: 240ms ease-out both admin-page-enter;
+        }
+    }
+
+    html:has(.admin-users-page) {
+        &::view-transition-old(root) {
+            animation-name: admin-page-exit-reverse;
+        }
+
+        &::view-transition-new(root) {
+            animation-name: admin-page-enter-reverse;
+        }
+    }
+}
+
+@keyframes admin-page-exit {
+    to {
+        opacity: 0;
+        transform: translateX(-8%);
+    }
+}
+
+@keyframes admin-page-enter {
+    from {
+        opacity: 0;
+        transform: translateX(8%);
+    }
+}
+
+@keyframes admin-page-exit-reverse {
+    to {
+        opacity: 0;
+        transform: translateX(8%);
+    }
+}
+
+@keyframes admin-page-enter-reverse {
+    from {
+        opacity: 0;
+        transform: translateX(-8%);
+    }
+}
+
 @theme inline {
     --font-sans:
         Instrument Sans, ui-sans-serif, system-ui, sans-serif,

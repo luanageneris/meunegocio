@@ -146,6 +146,48 @@ test('failure filter applies before pagination and to the excel export', functio
     }
 });
 
+test('month and year filters combine with status before pagination and export', function () {
+    $master = User::factory()->root()->create(['email' => User::MASTER_ADMIN_EMAIL]);
+    $user = User::factory()->create();
+    for ($i = 0; $i < 21; $i++) {
+        createAccessAudit($user, 'login_failed', '2026-02-28 23:59:59');
+    }
+    createAccessAudit($user, 'login_failed', '2026-02-01 00:00:00');
+    createAccessAudit($user, 'login', '2026-02-15 12:00:00');
+    createAccessAudit($user, 'login_failed', '2026-03-01 00:00:00');
+    createAccessAudit($user, 'login_failed', '2025-02-15 12:00:00');
+    $this->actingAs($master, 'web');
+
+    $this->getJson('/api/admin/access-logs?status=failed&month=2&year=2026')
+        ->assertOk()->assertJsonCount(20, 'data')
+        ->assertJsonPath('pagination.total', 22)
+        ->assertJsonPath('pagination.last_page', 2);
+    $this->getJson('/api/admin/access-logs?status=failed&month=2&year=2026&page=2')
+        ->assertOk()->assertJsonCount(2, 'data');
+    $this->getJson('/api/admin/access-logs?month=2')
+        ->assertOk()->assertJsonPath('pagination.total', 24);
+    $this->getJson('/api/admin/access-logs?year=2026')
+        ->assertOk()->assertJsonPath('pagination.total', 24);
+    $this->getJson('/api/admin/access-logs?month=0')->assertUnprocessable();
+    $this->getJson('/api/admin/access-logs?year=2026.5')->assertUnprocessable();
+    $this->getJson('/api/admin/access-logs/export?month=13&year=2026')->assertUnprocessable();
+
+    $response = $this->get('/api/admin/access-logs/export?status=failed&month=2&year=2026')->assertOk();
+    $file = tempnam(sys_get_temp_dir(), 'period-logs-');
+    try {
+        file_put_contents($file, $response->streamedContent());
+        $spreadsheet = IOFactory::createReader('Xlsx')->load($file);
+        $sheet = $spreadsheet->getActiveSheet();
+        expect($sheet->getHighestRow())->toBe(23)
+            ->and($sheet->getCell('D2')->getValue())->toBe('Falha')
+            ->and($sheet->getCell('E2')->getValue())->toBe('28/02/2026 23:59:59')
+            ->and($sheet->getCell('E23')->getValue())->toBe('01/02/2026 00:00:00');
+        $spreadsheet->disconnectWorksheets();
+    } finally {
+        unlink($file);
+    }
+});
+
 test('denied web redirects and api requests are recorded without request data', function () {
     $master = User::factory()->root()->create(['email' => User::MASTER_ADMIN_EMAIL]);
     $user = User::factory()->create();

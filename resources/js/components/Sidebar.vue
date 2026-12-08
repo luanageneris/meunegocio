@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useAuth } from '@/composables/useAuth';
 import { usePrivacy } from '@/composables/usePrivacy';
 import type { AppPageProps } from '@/types';
-import { usePage } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import logoUrl from '../../img/icon-logo.png';
 import { Eye, EyeOff, LoaderCircle } from 'lucide-vue-next';
 
@@ -117,9 +117,25 @@ const handleMenuClick = (event: MouseEvent, item: MenuItem) => {
         return;
     }
 
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+    }
+
     // Evita múltiplos cliques/disparos enquanto a navegação está processando.
     isNavigating.value = true;
     navigatingTo.value = item.key;
+
+    if (isMasterRootUser.value && ['admin-usuarios', 'admin-access-logs'].includes(item.key)) {
+        event.preventDefault();
+        router.visit(item.route, {
+            viewTransition: document.visibilityState === 'visible'
+                && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+            onFinish: () => {
+                isNavigating.value = false;
+                navigatingTo.value = null;
+            },
+        });
+    }
 };
 
 const toggleMobileNav = () => {
@@ -141,6 +157,7 @@ const toggleMobileNav = () => {
             :class="[
                 'hidden lg:block fixed top-0 left-0 h-screen bg-white shadow-2xl transition-transform duration-300 z-40 select-none',
                 'w-64',
+                isMasterRootUser ? 'admin-sidebar' : '',
                 isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
             ]"
         >

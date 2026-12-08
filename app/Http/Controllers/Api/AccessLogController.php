@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -21,12 +22,26 @@ class AccessLogController extends Controller
 
     private function filteredAccessLogs(Request $request): Builder
     {
-        $validated = $request->validate(['status' => ['sometimes', 'in:failed']]);
+        $validated = $request->validate([
+            'status' => ['sometimes', 'in:failed'],
+            'month' => ['sometimes', 'integer', 'between:1,12'],
+            'year' => ['sometimes', 'integer', 'between:2000,2100'],
+        ]);
 
-        return $this->accessLogs()->when(
+        $query = $this->accessLogs()->when(
             ($validated['status'] ?? null) === 'failed',
             fn (Builder $query) => $query->where('action', 'login_failed'),
         );
+
+        if (isset($validated['year'])) {
+            $start = Carbon::create((int) $validated['year'], (int) ($validated['month'] ?? 1), 1, 0, 0, 0, 'UTC');
+            $end = isset($validated['month']) ? $start->copy()->addMonth() : $start->copy()->addYear();
+            $query->where('created_at', '>=', $start)->where('created_at', '<', $end);
+        } elseif (isset($validated['month'])) {
+            $query->whereMonth('created_at', (int) $validated['month']);
+        }
+
+        return $query;
     }
 
     public function index(Request $request): JsonResponse
@@ -85,7 +100,7 @@ class AccessLogController extends Controller
             ->orderByDesc('created_at')->orderByDesc('id');
 
         return response()->streamDownload(function () use ($logs): void {
-            $spreadsheet = new Spreadsheet();
+            $spreadsheet = new Spreadsheet;
             try {
                 $sheet = $spreadsheet->getActiveSheet();
                 $sheet->setTitle('Logs de acesso');
@@ -135,5 +150,4 @@ class AccessLogController extends Controller
             'attempted_at' => $log->created_at->toISOString(),
         ];
     }
-
 }
